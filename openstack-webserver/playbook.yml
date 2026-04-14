@@ -1,0 +1,40 @@
+---
+- name: Configure OpenStack web server
+  hosts: web
+  become: true
+  vars:
+    nginx_package: nginx
+    nginx_service: nginx
+    web_root: /var/www/html
+    index_file: /var/www/html/index.html
+    local_index_src: ./generated-index.html
+
+  tasks:
+    - name: Wait for SSH to become available
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Install nginx
+      ansible.builtin.package:
+        name: '{{ nginx_package }}'
+        state: present
+
+    - name: Ensure web root exists
+      ansible.builtin.file:
+        path: '{{ web_root }}'
+        state: directory
+        mode: '0755'
+
+    - name: Deploy static HTML page
+      ansible.builtin.copy:
+        src: '{{ local_index_src }}'
+        dest: '{{ index_file }}'
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Ensure nginx service is enabled and started
+      ansible.builtin.service:
+        name: '{{ nginx_service }}'
+        enabled: true
+        state: started
