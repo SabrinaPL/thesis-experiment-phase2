@@ -1,8 +1,3 @@
-# Terraform configuration files
-
-## `versions.tf`
-
-```hcl
 terraform {
   required_version = ">= 1.5.0"
 
