@@ -1,0 +1,39 @@
+---
+
+### `.gitignore` (NEW)
+
+```gitignore
+# ============================================================
+# .gitignore — Keeps sensitive and generated files OUT of Git
+# ============================================================
+# WHY THIS MATTERS:
+# Terraform state files can contain secrets (passwords, IPs,
+# resource IDs). The terraform.tfvars file often has
+# environment-specific values. The generated Ansible inventory
+# contains SSH connection details. NONE of these should ever
+# be committed to version control.
+# ============================================================
+
+# Terraform state — contains the full current state of your
+# infrastructure, potentially including secrets in plaintext.
+*.tfstate
+*.tfstate.*
+
+# Terraform working directories and caches
+.terraform/
+.terraform.lock.hcl
+
+# User-specific variable files (may contain sensitive values)
+terraform.tfvars
+*.auto.tfvars
+
+# Crash logs from Terraform (may contain sensitive context)
+crash.log
+crash.*.log
+
+# Generated Ansible inventory (contains IP addresses and SSH info)
+ansible/inventory.ini
+
+# OS files
+.DS_Store
+Thumbs.db

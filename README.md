@@ -1,93 +1,182 @@
-# Thesis project eval phase 2
+# Evaluation and Improvement of OpenStack Web Server IaC Solution
 
+## 1. Evaluation Against Best Practices
 
+### What the Original Code Does Well
 
-## Getting started
+| Best Practice | Assessment |
+|---|---|
+| **Variables for configurability** | ✅ All user-specific values are parameterized — no hardcoded credentials |
+| **Version control readiness** | ✅ Clean project structure with `.example` file for tfvars |
+| **Provider version pinning** | ✅ Uses `~> 1.54` constraint |
+| **Terraform version constraint** | ✅ `required_version = ">= 1.3.0"` |
+| **Outputs** | ✅ Useful outputs for floating IP, SSH command, web URL |
+| **Multi-OS support in Ansible** | ✅ Handles both Debian and RedHat families |
+| **Separation of concerns** | ✅ Terraform for infra, Ansible for config, clear folder structure |
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+### Issues Identified
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| Issue | Severity | Category |
+|---|---|---|
+| Security group allows SSH from `0.0.0.0/0` | 🔴 High | Security |
+| No resource tagging | 🟡 Medium | Governance / Best Practice |
+| No Terraform state backend configuration guidance | 🟡 Medium | State Management |
+| `delete_default_rules = true` with manual egress re-add is good, but lacks comments explaining *why* | 🟡 Medium | Education |
+| No `sensitive = true` on private key path output | 🟡 Medium | Security |
+| SSH `StrictHostKeyChecking=no` with no explanation of risk | 🟡 Medium | Security / Education |
+| No timeout or retry on Ansible SSH connectivity | 🟢 Low | Reliability |
+| No `.gitignore` to prevent committing state files, inventory, or tfvars | 🟡 Medium | Security / VCS |
+| Ansible playbook doesn't remove default nginx placeholder page on RedHat | 🟢 Low | Configuration |
+| No validation blocks on variables | 🟢 Low | Code Quality |
 
-## Add your files
+## 2. Improved and Annotated IaC Code
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### Project Structure (Updated)
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2.git
-git branch -M main
-git push -uf origin main
+.
+├── .gitignore # NEW: Prevent secrets/state from being committed
+├── terraform/
+│ ├── main.tf
+│ ├── variables.tf
+│ ├── outputs.tf
+│ └── terraform.tfvars.example
+├── ansible/
+│ ├── playbook.yml
+│ ├── inventory.tpl
+│ └── files/
+│ └── index.html
+└── README.md
 ```
 
-## Integrate with your tools
+## 3. Deployment Instructions (Updated)
 
-* [Set up project integrations](https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2/-/settings/integrations)
+### Prerequisites
 
-## Collaborate with your team
+| Tool          | Minimum Version | Purpose                                     |
+| ------------- | --------------- | ------------------------------------------- |
+| Terraform     | >= 1.3          | Provisions cloud infrastructure             |
+| Ansible       | >= 2.12         | Configures the server                       |
+| OpenStack CLI | any (optional)  | Useful for debugging and keypair management |
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Step 1: Set OpenStack Credentials
 
-## Test and Deploy
+```bash
+# Option A: Source your OpenStack RC file (downloaded from Horizon dashboard)
+source ~/my-project-openrc.sh
 
-Use the built-in continuous integration in GitLab.
+# Option B: Set environment variables manually
+export OS_AUTH_URL="https://your-openstack:5000/v3"
+export OS_PROJECT_NAME="my-project"
+export OS_USER_DOMAIN_NAME="Default"
+export OS_PROJECT_DOMAIN_NAME="Default"
+export OS_USERNAME="my-username"
+export OS_PASSWORD="my-password"   # Consider using a credential helper instead
+export OS_REGION_NAME="RegionOne"
+export OS_IDENTITY_API_VERSION=3
+```
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+> ⚠️ **SECURITY TIP:** Avoid storing `OS_PASSWORD` in shell history. Use `read -s OS_PASSWORD && export OS_PASSWORD` or a credential helper.
 
-***
+### Step 2: Register Your SSH Key (if not done already)
 
-# Editing this README
+```bash
+# Check existing keypairs
+openstack keypair list
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+# Create one from your existing public key
+openstack keypair create --public-key ~/.ssh/id_rsa.pub my-keypair
+```
 
-## Suggestions for a good README
+### Step 3: Configure Terraform Variables
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+cd terraform/
+cp terraform.tfvars.example terraform.tfvars
+```
 
-## Name
-Choose a self-explaining name for your project.
+Edit `terraform.tfvars`:
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```hcl
+ssh_key_name     = "my-keypair"
+private_key_path = "~/.ssh/id_rsa"
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+# IMPORTANT: Restrict SSH to your IP for security
+allowed_ssh_cidr = "YOUR.PUBLIC.IP/32"    # Find it: curl ifconfig.me
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Step 4: Provision Infrastructure
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```bash
+cd terraform/
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+# Download provider plugins
+terraform init
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+# Format and validate (best practice before every apply)
+terraform fmt -check       # Check formatting
+terraform validate         # Validate syntax and logic
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+# Preview what will be created
+terraform plan
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+# Create the resources (type 'yes' when prompted)
+terraform apply
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### Step 5: Configure with Ansible
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+```bash
+cd ../ansible/
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+# Verify inventory was generated
+cat inventory.ini
 
-## License
-For open source projects, say how it is licensed.
+# Run the playbook
+ansible-playbook -i inventory.ini playbook.yml
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Expected output: All tasks show `ok` or `changed`.
+
+### Step 6: Verify
+
+```bash
+# Get the floating IP
+FLOATING_IP=$(cd ../terraform && terraform output -raw floating_ip)
+
+# Test HTTP
+curl -v http://${FLOATING_IP}
+
+# Or open in browser
+echo "Visit: http://${FLOATING_IP}"
+```
+
+### Teardown
+
+```bash
+cd terraform/
+terraform destroy
+```
+
+## 4. Summary of Improvements
+
+| #   | Change                                                                                    | Rationale                                                                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Added `allowed_ssh_cidr` variable with validation                                         | **Security**: SSH from 0.0.0.0/0 is the #1 misconfiguration in cloud security. Now operators can (and are strongly encouraged to) restrict it.                      |
+| 2   | Added `.gitignore`                                                                        | **Security/VCS**: Prevents accidental commit of state files (may contain secrets), tfvars (may contain environment-specific values), and generated inventory files. |
+| 3   | Added `sensitive = true` to `private_key_path` and `ssh_command` output                   | **Security**: Prevents Terraform from displaying filesystem paths and connection details in console output and logs.                                                |
+| 4   | Added `file_permission = "0600"` on generated inventory                                   | **Security**: The inventory file contains SSH connection details; it should only be readable by the owner.                                                          |
+| 5   | Added resource tagging (`tags`, `metadata`)                                               | **Governance**: Per best practices, consistent tagging enables cost tracking, ownership identification, and automated compliance scanning.                          |
+| 6   | Added `environment` variable with validation                                              | **Code Quality**: Constrains allowed values and enables environment-aware tagging.                                                                                  |
+| 7   | Added validation blocks on critical variables                                             | **Code Quality**: Catches errors at `terraform plan` time rather than during API calls, following the "fail fast" principle.                                        |
+| 8   | Added `wait_for_connection` pre-task in Ansible                                           | **Reliability**: The original solution relied on manual waiting. This makes it automated and robust.                                                                |
+| 9   | Added `nginx -t` validation task                                                          | **Reliability**: Validates nginx config before reload, preventing accidental service outage from a typo.                                                            |
+| 10  | Added security headers (`X-Frame-Options`, `X-Content-Type-Options`, `server_tokens off`) | **Security hardening**: Prevents common web vulnerabilities (clickjacking, MIME sniffing) and hides server version information.                                     |
+| 11  | Added EPEL repository task for RedHat                                                     | **Reliability**: nginx isn't in default RHEL repos; without EPEL, the install would fail on CentOS/RHEL.                                                            |
+| 12  | Added removal of default nginx page                                                       | **Correctness**: Prevents the default Debian nginx page from being served alongside our custom page.                                                                |
+| 13  | Added `lifecycle { create_before_destroy = true }`                                        | **Availability**: Reduces downtime during instance replacement by creating the new VM before destroying the old one.                                                |
+| 14  | Added `ConnectTimeout=30` to SSH args                                                     | **Reliability**: Prevents Ansible from hanging indefinitely on network issues.                                                                                      |
+| 15  | Added extensive inline comments throughout                                                | **Education**: Every resource, variable, and concept is explained for junior developers with no prior IaC knowledge.                                                |
+| 16  | Added state backend documentation (commented out)                                         | **Best Practice / Education**: Teaches the importance of remote state for team environments while not breaking the single-developer workflow.                       |
+
+```

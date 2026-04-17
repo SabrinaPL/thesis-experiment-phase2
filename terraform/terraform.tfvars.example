@@ -1,0 +1,43 @@
+# ============================================================
+# terraform.tfvars.example — Template for Your Variables
+# ============================================================
+# USAGE:
+#   1. Copy this file:  cp terraform.tfvars.example terraform.tfvars
+#   2. Edit terraform.tfvars with YOUR values
+#   3. NEVER commit terraform.tfvars to Git (it's in .gitignore)
+#
+# WHY A SEPARATE FILE?
+# This pattern lets you check the *template* into version control
+# so teammates know what variables exist, while keeping actual
+# values (which may be environment-specific) out of Git.
+# ============================================================
+
+# --- REQUIRED (you must set these) ---
+ssh_key_name     = "my-keypair"
+private_key_path = "~/.ssh/id_rsa"
+
+# --- OPTIONAL (uncomment and edit to override defaults) ---
+# image_name        = "Ubuntu 22.04"
+# flavor_name       = "m1.small"
+# network_name      = "private"
+# floating_ip_pool  = "public"
+# instance_name     = "web-server"
+# ssh_user          = "ubuntu"
+# region            = "RegionOne"
+# availability_zone = "nova"
+# environment       = "dev"
+
+# --- SECURITY ---
+# STRONGLY RECOMMENDED: Restrict SSH to your IP address.
+# Find your public IP: curl ifconfig.me
+# Then set:
+# allowed_ssh_cidr = "YOUR.PUBLIC.IP.HERE/32"    # /32 = single IP
+# allowed_ssh_cidr = "10.0.0.0/8"                # Or your VPN range
+
+# --- TAGS ---
+# tags = {
+#   managed_by  = "terraform"
+#   app         = "web-server"
+#   owner       = "your-team"
+#   cost_center = "engineering"
+# }

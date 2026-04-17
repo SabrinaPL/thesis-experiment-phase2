@@ -1,0 +1,259 @@
+---
+# ============================================================
+# playbook.yml — Configure a Web Server with Nginx
+# ============================================================
+# WHAT IS A PLAYBOOK?
+# An Ansible playbook is a YAML file that describes a series of
+# tasks to execute on one or more servers. Think of it as a
+# recipe: "on the webservers group, do these steps in order."
+#
+# IDEMPOTENCY:
+# Every task in this playbook is IDEMPOTENT — meaning you can
+# run it 10 times and the result is the same as running it once.
+# Ansible checks the current state and only makes changes when
+# needed. This is a core principle of configuration management.
+# ============================================================
+
+- name: Configure web server with nginx
+  hosts: webservers # <-- Target the [webservers] group from inventory
+  become: true # <-- Run tasks with sudo (root privileges)
+  gather_facts:
+    true # <-- Collect system info (OS type, IP, etc.)
+    #     We need this for the conditional logic below
+
+  # ---------------------------------------------------------------
+  # VARIABLES
+  # ---------------------------------------------------------------
+  # These variables control the nginx configuration. Defining them
+  # here (rather than hardcoding in tasks) means you can override
+  # them at runtime: ansible-playbook playbook.yml -e "nginx_listen_port=8080"
+  # ---------------------------------------------------------------
+  vars:
+    nginx_document_root: /var/www/html
+    nginx_index_file: index.html
+    nginx_listen_port: 80
+    nginx_server_tokens:
+      'off' # NEW: Hide nginx version in HTTP headers
+      # (security hardening — don't reveal software versions)
+
+  # ---------------------------------------------------------------
+  # PRE-TASKS: Run before main tasks
+  # ---------------------------------------------------------------
+  # We use pre_tasks for the SSH connectivity check because it
+  # must succeed before anything else makes sense.
+  # ---------------------------------------------------------------
+  pre_tasks:
+    # Wait for SSH to become available. After Terraform creates
+    # the VM, it takes time for the OS to boot and start sshd.
+    # Without this, subsequent tasks would fail with connection errors.
+    - name: Wait for SSH to become available
+      ansible.builtin.wait_for_connection:
+        delay: 10 # Wait 10 seconds before first attempt
+        timeout: 300 # Give up after 5 minutes
+
+  tasks:
+    # ==============================================================
+    # PACKAGE INSTALLATION
+    # ==============================================================
+    # The 'when' conditionals make this playbook work on BOTH
+    # Debian/Ubuntu (apt) and RedHat/CentOS (yum) systems.
+    # The ansible_os_family fact is gathered automatically.
+    # ==============================================================
+
+    - name: Update apt cache (Debian/Ubuntu)
+      ansible.builtin.apt:
+        update_cache: yes
+        cache_valid_time: 3600 # Don't re-update if cache is < 1 hour old
+      when: ansible_os_family == "Debian"
+
+    - name: Install nginx (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: nginx
+        state:
+          present # "present" = install if not already installed
+          # Use "latest" to also upgrade existing installs
+      when: ansible_os_family == "Debian"
+
+    - name: Install EPEL repository (RedHat/CentOS)
+      ansible.builtin.yum:
+        name: epel-release # nginx is in the EPEL repo for RHEL systems
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: Install nginx (RedHat/CentOS)
+      ansible.builtin.yum:
+        name: nginx
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # ==============================================================
+    # ENSURE DOCUMENT ROOT EXISTS
+    # ==============================================================
+    # The 'file' module manages files and directories. 'state: directory'
+    # means "create this directory if it doesn't exist."
+    # We set explicit ownership and permissions as a security practice.
+    # ==============================================================
+
+    - name: Create document root directory
+      ansible.builtin.file:
+        path: '{{ nginx_document_root }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '0755' # Owner: rwx, Group: r-x, Other: r-x
+
+    # ==============================================================
+    # REMOVE DEFAULT NGINX PAGE
+    # ==============================================================
+    # Some nginx packages ship with a default welcome page. We remove
+    # it to avoid confusion and ensure only our content is served.
+    # ==============================================================
+
+    - name: Remove default nginx index page if different from ours
+      ansible.builtin.file:
+        path: '{{ nginx_document_root }}/index.nginx-debian.html'
+        state: absent
+      when: ansible_os_family == "Debian"
+
+    # ==============================================================
+    # DEPLOY STATIC HTML PAGE
+    # ==============================================================
+    # The 'copy' module copies a file from the Ansible control machine
+    # to the remote server. The 'notify' keyword triggers the handler
+    # only when the file ACTUALLY CHANGES (idempotency in action!).
+    # ==============================================================
+
+    - name: Deploy static index.html
+      ansible.builtin.copy:
+        src: files/index.html
+        dest: '{{ nginx_document_root }}/{{ nginx_index_file }}'
+        owner: root
+        group: root
+        mode: '0644' # Owner: rw-, Group: r--, Other: r--
+        # SECURITY: Web-served files should be readable but NOT
+        # writable by the web server process. nginx runs as www-data
+        # (which is in "Other"), so r-- is sufficient.
+      notify: Reload nginx
+
+    # ==============================================================
+    # NGINX CONFIGURATION
+    # ==============================================================
+    # We deploy a custom nginx configuration that:
+    # 1. Listens on the specified port (default: 80)
+    # 2. Serves files from our document root
+    # 3. Disables server_tokens (hides nginx version — security best practice)
+    # ==============================================================
+
+    - name: Deploy nginx default site configuration (Debian/Ubuntu)
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/default
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          # Managed by Ansible — DO NOT EDIT MANUALLY
+          # Manual changes will be overwritten on next Ansible run.
+          server {
+              listen {{ nginx_listen_port }} default_server;
+              listen [::]:{{ nginx_listen_port }} default_server;
+
+              root {{ nginx_document_root }};
+              index {{ nginx_index_file }};
+
+              # '_' matches any hostname (catch-all server block)
+              server_name _;
+
+              # Hide nginx version number in error pages and headers.
+              # Revealing software versions helps attackers find known
+              # vulnerabilities for that specific version.
+              server_tokens {{ nginx_server_tokens }};
+
+              # Prevent clickjacking attacks by disallowing this site
+              # from being embedded in iframes on other domains.
+              add_header X-Frame-Options "SAMEORIGIN" always;
+
+              # Prevent MIME-type sniffing which can lead to XSS attacks.
+              add_header X-Content-Type-Options "nosniff" always;
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+      when: ansible_os_family == "Debian"
+      notify: Reload nginx
+
+    - name: Deploy nginx configuration (RedHat/CentOS)
+      ansible.builtin.copy:
+        dest: /etc/nginx/conf.d/default.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          # Managed by Ansible — DO NOT EDIT MANUALLY
+          server {
+              listen {{ nginx_listen_port }} default_server;
+              listen [::]:{{ nginx_listen_port }} default_server;
+
+              root {{ nginx_document_root }};
+              index {{ nginx_index_file }};
+
+              server_name _;
+              server_tokens {{ nginx_server_tokens }};
+
+              add_header X-Frame-Options "SAMEORIGIN" always;
+              add_header X-Content-Type-Options "nosniff" always;
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+      when: ansible_os_family == "RedHat"
+      notify: Reload nginx
+
+    # ==============================================================
+    # VALIDATE NGINX CONFIGURATION
+    # ==============================================================
+    # Before reloading nginx, we validate the configuration file.
+    # This prevents a broken config from taking down the web server.
+    # 'changed_when: false' tells Ansible this is a read-only check
+    # that doesn't modify anything.
+    # ==============================================================
+
+    - name: Validate nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    # ==============================================================
+    # ENABLE AND START NGINX SERVICE
+    # ==============================================================
+    # 'enabled: true' means nginx starts automatically after reboot.
+    # 'state: started' means start it now if it's not already running.
+    # ==============================================================
+
+    - name: Enable and start nginx service
+      ansible.builtin.systemd:
+        name: nginx
+        enabled: true
+        state: started
+
+  # ================================================================
+  # HANDLERS
+  # ================================================================
+  # Handlers are tasks that only run when NOTIFIED by another task.
+  # They always run at the END of the play (after all tasks), and
+  # they run only ONCE even if notified multiple times.
+  #
+  # WHY USE HANDLERS?
+  # If we reloaded nginx after EVERY config change task, we'd
+  # restart it multiple times unnecessarily. Handlers consolidate
+  # this into a single reload at the end.
+  # ================================================================
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state:
+          reloaded # 'reloaded' is gentler than 'restarted' —
+          # it re-reads config without dropping existing
+          # connections.
