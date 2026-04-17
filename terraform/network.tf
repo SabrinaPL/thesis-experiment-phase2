@@ -27,6 +27,10 @@ resource "openstack_networking_port_v2" "web1_port" {
   network_id     = openstack_networking_network_v2.network.id
   admin_state_up = "true"
 
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
+  }
+
   security_group_ids = [openstack_networking_secgroup_v2.ssh.id, openstack_networking_secgroup_v2.web.id]
   depends_on = [ openstack_networking_subnet_v2.subnet ]
 }
