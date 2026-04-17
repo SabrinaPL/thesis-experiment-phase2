@@ -39,15 +39,13 @@ resource "openstack_networking_secgroup_rule_v2" "http_ingress" {
 }
 
 resource "openstack_compute_instance_v2" "web" {
-  name            = var.instance_name
-  image_name      = var.image_name
-  flavor_name     = var.flavor_name
-  key_pair        = var.ssh_key_name
-  security_groups = [openstack_networking_secgroup_v2.web.name]
+  name       = var.instance_name
+  image_name = var.image_name
+  flavor_name = var.flavor_name
+  key_pair   = var.ssh_key_name
 
   network {
-    name        = openstack_networking_network_v2.network.name
-    fixed_ip_v4 = var.instance_fixed_ip_v4
+    port = openstack_networking_port_v2.web1_port.id
   }
 
   depends_on = [openstack_networking_subnet_v2.subnet]
@@ -59,7 +57,7 @@ resource "openstack_networking_floatingip_v2" "web" {
 
 resource "openstack_networking_floatingip_associate_v2" "web" {
   floating_ip = openstack_networking_floatingip_v2.web.address
-  port_id     = openstack_compute_instance_v2.web.network[0].port
+  port_id     = openstack_networking_port_v2.web1_port.id
 }
 
 resource "local_file" "ansible_inventory" {

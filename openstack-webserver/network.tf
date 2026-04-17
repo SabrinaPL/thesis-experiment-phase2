@@ -23,7 +23,14 @@ resource "openstack_networking_router_interface_v2" "router_interface" {
 }
 
 resource "openstack_networking_port_v2" "web1_port" {
-  name = var.webserver1["web1_port_name"]
-  network_id = openstack_networking_network_v2.network.id
-  admin_state_up = true
+  name               = var.webserver1["web1_port_name"]
+  network_id         = openstack_networking_network_v2.network.id
+  admin_state_up     = true
+  security_group_ids = [openstack_networking_secgroup_v2.web.id]
+
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
+  }
+
+  depends_on = [openstack_networking_subnet_v2.subnet]
 }
