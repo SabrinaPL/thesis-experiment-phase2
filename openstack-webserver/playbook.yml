@@ -14,6 +14,11 @@
       ansible.builtin.wait_for_connection:
         timeout: 300
 
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
     - name: Install nginx
       ansible.builtin.package:
         name: '{{ nginx_package }}'
