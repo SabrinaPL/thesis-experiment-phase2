@@ -46,9 +46,11 @@ resource "openstack_compute_instance_v2" "web" {
   security_groups = [openstack_networking_secgroup_v2.web.name]
 
   network {
-    name        = var.network_name
+    name        = openstack_networking_network_v2.network.name
     fixed_ip_v4 = var.instance_fixed_ip_v4
   }
+
+  depends_on = [openstack_networking_subnet_v2.subnet]
 }
 
 resource "openstack_networking_floatingip_v2" "web" {

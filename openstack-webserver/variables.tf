@@ -51,6 +51,21 @@ variable "network_name" {
   type        = string
 }
 
+variable "subnetwork_name" {
+  description = "OpenStack subnet name for the instance"
+  type = string
+}
+
+variable "subnetwork_cidr" {
+  description = "CIDR block for the OpenStack subnet"
+  type        = string
+}
+
+variable "router_name" {
+  description = "Name of the OpenStack router"
+  type        = string
+}
+
 variable "ssh_key_name" {
   description = "Existing OpenStack keypair name to inject into the instance"
   type        = string
