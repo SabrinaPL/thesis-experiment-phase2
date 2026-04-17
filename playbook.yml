@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------------------
+# playbook.yml – Configure the web server provisioned by Terraform
+# ---------------------------------------------------------------------------
+---
+- name: Configure nginx web server
+  hosts: webservers
+  become: true
+
+  vars:
+    nginx_port: 80
+    document_root: /var/www/html
+    page_title: "Welcome"
+    page_heading: "Hello from OpenStack!"
+    page_message: "This page is served by nginx, deployed with Terraform + Ansible."
+
+  tasks:
+    # ── Install nginx ─────────────────────────────────────────────────────
+    - name: Update apt cache (Debian/Ubuntu)
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+    - name: Install nginx (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Install nginx (RedHat/CentOS)
+      ansible.builtin.yum:
+        name: nginx
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # ── Configure nginx ───────────────────────────────────────────────────
+    - name: Deploy nginx site configuration
+      ansible.builtin.template:
+        src: templates/nginx_default.conf.j2
+        dest: /etc/nginx/sites-available/default
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload nginx
+      when: ansible_os_family == "Debian"
+
+    - name: Deploy nginx site configuration (RedHat)
+      ansible.builtin.template:
+        src: templates/nginx_default.conf.j2
+        dest: /etc/nginx/conf.d/default.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload nginx
+      when: ansible_os_family == "RedHat"
+
+    # ── Deploy static HTML ────────────────────────────────────────────────
+    - name: Ensure document root exists
+      ansible.builtin.file:
+        path: "{{ document_root }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: "0755"
+
+    - name: Deploy index.html
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ document_root }}/index.html"
+        owner: www-data
+        group: www-data
+        mode: "0644"
+
+    # ── Ensure nginx is running ───────────────────────────────────────────
+    - name: Enable and start nginx service
+      ansible.builtin.systemd:
+        name: nginx
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: reloaded

@@ -1,0 +1,21 @@
+# ---------------------------------------------------------------------------
+# terraform.tfvars.example
+# Copy to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars to version control.
+# ---------------------------------------------------------------------------
+
+auth_url         = "https://your-openstack:5000/v3"
+tenant_name      = "my-project"
+user_name        = "my-username"
+password         = "my-password"
+region           = "RegionOne"
+
+instance_name    = "web-server"
+image_name       = "Ubuntu 22.04"
+flavor_name      = "m1.small"
+network_name     = "my-network"
+floating_ip_pool = "external"
+
+ssh_key_name     = "my-keypair"
+private_key_path = "~/.ssh/id_rsa"
+ssh_user         = "ubuntu"
