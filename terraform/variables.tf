@@ -41,24 +41,37 @@ variable "instance_name" {
 variable "image_name" {
   description = "Name of the OS image (e.g. Ubuntu 22.04)"
   type        = string
-  default     = "Ubuntu 22.04"
+  default     = "Ubuntu server 24.04.3 autoupgrade"
 }
 
 variable "flavor_name" {
   description = "Instance flavor / size"
   type        = string
-  default     = "m1.small"
+  default     = "c1-r1-d10"
 }
 
 variable "network_name" {
   description = "Name of the OpenStack network to attach to"
   type        = string
+  default     = "private-network-claude-raw"
+}
+
+variable "subnetwork_name" {
+  description = "Name of the OpenStack subnet to create"
+  type        = string
+  default     = "private-network-claude-raw-subnet"
+}
+
+variable "subnetwork_cidr" {
+  description = "CIDR block for the OpenStack subnet"
+  type        = string
+  default = "192.168.3.0/24"
 }
 
 variable "floating_ip_pool" {
   description = "Pool from which to allocate a floating (public) IP"
   type        = string
-  default     = "external"
+  default     = "campus"
 }
 
 # ── SSH settings ────────────────────────────────────────────────────────────
