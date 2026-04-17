@@ -68,10 +68,56 @@ variable "subnetwork_cidr" {
   default = "192.168.3.0/24"
 }
 
+variable "router_name" {
+  description = "Name of the OpenStack router to create"
+  type        = string
+  default     = "router-claude-raw"
+}
+
 variable "floating_ip_pool" {
   description = "Pool from which to allocate a floating (public) IP"
   type        = string
   default     = "campus"
+}
+
+variable "external_network_used" {
+  description = "External network to use for floating IPs (name and ID)"
+  type = object({
+    name = string
+    id   = string
+  })
+}
+
+variable "ssh" {
+  description = "SSH security group name and description"
+  type        = map(string)
+  default = {
+    name        = "ssh-sg"
+    description = "Allow SSH access"
+  }
+}
+
+variable "web_sec_group" {
+  description = "Web security group name and description"
+  type        = map(string)
+  default = {
+    sec_group_name        = "web-sg"
+    sec_group_description = "Allow HTTP/HTTPS access"
+  }
+}
+
+variable "web_listening_port" {
+  description = "Port the web server listens on (used in security group rules)"
+  type        = number
+  default     = 80
+}
+
+variable "webserver1" {
+  description = "Map of configuration values for web server 1"
+  type        = map(string)
+  default = {
+    web1_port_name = "web1-port"
+  }
 }
 
 # ── SSH settings ────────────────────────────────────────────────────────────

@@ -30,3 +30,33 @@ resource "openstack_networking_port_v2" "web1_port" {
   security_group_ids = [openstack_networking_secgroup_v2.ssh.id, openstack_networking_secgroup_v2.web.id]
   depends_on = [ openstack_networking_subnet_v2.subnet ]
 }
+
+resource "openstack_networking_secgroup_v2" "ssh" {
+  name        = var.ssh["name"]
+  description = var.ssh["description"]
+}
+
+resource "openstack_networking_secgroup_rule_v2" "ssh_rules" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = "${openstack_networking_secgroup_v2.ssh.id}"
+}
+
+resource "openstack_networking_secgroup_v2" "web" {
+  name        = var.web_sec_group["sec_group_name"]
+  description = var.web_sec_group["sec_group_description"]
+}
+
+resource "openstack_networking_secgroup_rule_v2" "web_rules" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = var.web_listening_port
+  port_range_max    = var.web_listening_port
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = "${openstack_networking_secgroup_v2.web.id}"
+}
