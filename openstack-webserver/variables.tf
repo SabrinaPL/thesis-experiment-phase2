@@ -92,6 +92,16 @@ variable "floating_network_name" {
   type        = string
 }
 
+variable "external_network_used" {
+  description = "External network object with an id attribute used for the router gateway"
+  type        = map(string)
+}
+
+variable "webserver1" {
+  description = "Map of configuration values for web server 1"
+  type        = map(string)
+}
+
 variable "instance_fixed_ip_v4" {
   description = "Optional fixed IPv4 address on the attached network"
   type        = string
