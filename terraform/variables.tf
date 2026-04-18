@@ -67,3 +67,45 @@ variable "server_names" {
   type        = list(string)
   default     = ["webserver1", "webserver2"]
 }
+
+variable "availability_zone" {
+  description = "Availability zone for the instances"
+  type        = string
+}
+
+variable "network_name" {
+  description = "Name of the private network to create"
+  type        = string
+}
+
+variable "subnetwork_cidr" {
+  description = "CIDR for the private subnet"
+  type        = string
+}
+
+variable "subnetwork_name" {
+  description = "Name of the private subnet"
+  type        = string
+}
+
+variable "external_network_used" {
+  description = "External network used to allocate floating IPs (name and id)"
+  type        = object({
+    name = string
+    id   = string
+  })
+}
+
+variable "web_listening_port" {
+  description = "Port number for the web server to listen on"
+  type        = number
+  default     = 80
+}
+
+variable "web_sec_group" {
+  description = "Security group for web servers"
+  type        = object({
+    name        = string
+    description = string
+  })
+}
