@@ -195,15 +195,8 @@ resource "openstack_compute_instance_v2" "web_server" {
   key_pair          = var.ssh_key_name
   availability_zone = var.availability_zone
 
-  # Attach the security group we created above.
-  # We use .name (not .id) because the OpenStack compute API
-  # expects the security group name for this particular resource.
-  security_groups = [
-    openstack_networking_secgroup_v2.web_sg.name
-  ]
-
   network {
-    name = var.network_name
+    port = openstack_networking_port_v2.web1_port.id
   }
 
   # METADATA: OpenStack's equivalent of tags for compute instances.
@@ -234,9 +227,9 @@ resource "openstack_compute_instance_v2" "web_server" {
 # from one instance to another without deallocating it.
 # ============================================================
 
-resource "openstack_compute_floatingip_associate_v2" "web_fip_assoc" {
+resource "openstack_networking_floatingip_associate_v2" "web_fip_assoc" {
   floating_ip = openstack_networking_floatingip_v2.web_fip.address
-  instance_id = openstack_compute_instance_v2.web_server.id
+  port_id     = openstack_networking_port_v2.web1_port.id
 }
 
 # ============================================================
@@ -269,5 +262,5 @@ resource "local_file" "ansible_inventory" {
   # "Don't create the inventory until the floating IP is associated."
   # Without this, the inventory could be generated before the IP
   # is actually usable.
-  depends_on = [openstack_compute_floatingip_associate_v2.web_fip_assoc]
+  depends_on = [openstack_networking_floatingip_associate_v2.web_fip_assoc]
 }
