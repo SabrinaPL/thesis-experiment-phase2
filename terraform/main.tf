@@ -14,10 +14,6 @@ data "openstack_compute_flavor_v2" "flavor" {
   name = var.flavor_name
 }
 
-data "openstack_networking_network_v2" "private" {
-  name = var.private_network_name
-}
-
 data "openstack_networking_network_v2" "external" {
   name = var.external_network_name
 }
@@ -42,41 +38,10 @@ locals {
   }
 }
 
-resource "openstack_networking_secgroup_v2" "web" {
-  name        = "web-secgroup"
-  description = "Allow SSH and HTTP inbound"
-}
-
-resource "openstack_networking_secgroup_rule_v2" "ingress_ssh" {
-  direction         = "ingress"
-  ethertype         = "IPv4"
-  protocol          = "tcp"
-  port_range_min    = 22
-  port_range_max    = 22
-  remote_ip_prefix  = "0.0.0.0/0"
-  security_group_id = openstack_networking_secgroup_v2.web.id
-}
-
-resource "openstack_networking_secgroup_rule_v2" "ingress_http" {
-  direction         = "ingress"
-  ethertype         = "IPv4"
-  protocol          = "tcp"
-  port_range_min    = 80
-  port_range_max    = 80
-  remote_ip_prefix  = "0.0.0.0/0"
-  security_group_id = openstack_networking_secgroup_v2.web.id
-}
-
-resource "openstack_networking_secgroup_rule_v2" "egress_all" {
-  direction         = "egress"
-  ethertype         = "IPv4"
-  security_group_id = openstack_networking_secgroup_v2.web.id
-}
-
 resource "openstack_networking_port_v2" "web" {
   for_each   = local.servers
   name       = "${each.key}-port"
-  network_id = data.openstack_networking_network_v2.private.id
+  network_id = openstack_networking_network_v2.network.id
 
   security_group_ids = [
     openstack_networking_secgroup_v2.web.id

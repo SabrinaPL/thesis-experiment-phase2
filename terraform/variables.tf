@@ -105,6 +105,21 @@ variable "web_listening_port" {
 variable "web_sec_group" {
   description = "Security group for web servers"
   type        = object({
+    sec_group_name        = string
+    sec_group_description = string
+  })
+}
+
+variable "router" {
+  description = "Router configuration (name)"
+  type        = object({
+    name = string
+  })
+}
+
+variable "ssh" {
+  description = "SSH security group configuration (name and description)"
+  type        = object({
     name        = string
     description = string
   })
