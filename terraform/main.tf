@@ -106,10 +106,7 @@ resource "openstack_networking_secgroup_v2" "web_sg" {
   # - Finding resources in a large environment
   # - Tracking costs by project/team
   # - Automated compliance scanning
-  tags = merge(var.tags, {
-    Name        = var.security_group_name
-    environment = var.environment
-  })
+  tags = toset([var.security_group_name, var.environment])
 }
 
 # --- Egress (outbound) rules ---
@@ -176,10 +173,7 @@ resource "openstack_networking_secgroup_rule_v2" "ingress_http" {
 resource "openstack_networking_floatingip_v2" "web_fip" {
   pool = var.floating_ip_pool
 
-  tags = merge(var.tags, {
-    Name        = "${var.instance_name}-fip"
-    environment = var.environment
-  })
+  tags = toset(["${var.instance_name}-fip", var.environment])
 }
 
 # ============================================================
