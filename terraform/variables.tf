@@ -147,3 +147,45 @@ variable "environment" {
     error_message = "environment must be one of: dev, staging, prod."
   }
 }
+
+# NETWORK CONFIGURATION VARIABLES
+variable "subnetwork_name" {
+  description = "Name of the OpenStack subnet"
+  type        = string
+  default     = "private-network-claude-rag-eval-subnet"
+}
+
+variable "subnetwork_cidr" {
+  description = "CIDR block for the OpenStack subnet"
+  type        = string
+  default     = "192.168.3.0/24"
+}
+
+variable "router_name" {
+  description = "Name of the OpenStack router"
+  type        = string
+  default     = "router-claude-rag-eval"
+}
+
+variable "external_network_used" {
+  description = "External network name and ID for the router gateway"
+  type        = map(string)
+}
+
+variable "ssh" {
+  description = "SSH security group name and description"
+  type        = map(string)
+  default = {
+    name        = "ssh-sg"
+    description = "Allow SSH access"
+  }
+}
+
+variable "web_sec_group" {
+  description = "Web security group name and description"
+  type        = map(string)
+  default = {
+    sec_group_name        = "web-sg"
+    sec_group_description = "Allow HTTP access"
+  }
+}
