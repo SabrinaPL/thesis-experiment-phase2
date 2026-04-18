@@ -1,0 +1,65 @@
+---
+- name: Configure web servers with nginx
+  hosts: webservers
+  become: true
+  gather_facts: true
+
+  tasks:
+    # ------------------------------------------------------------------
+    # 1. Install nginx
+    # ------------------------------------------------------------------
+    - name: Update apt cache (Debian/Ubuntu)
+      ansible.builtin.apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+    - name: Install nginx (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Install nginx (RedHat/CentOS)
+      ansible.builtin.yum:
+        name: nginx
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # ------------------------------------------------------------------
+    # 2. Configure nginx – ensure it listens on port 80 (default)
+    # ------------------------------------------------------------------
+    - name: Ensure default nginx site is enabled (Debian/Ubuntu)
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/default
+        dest: /etc/nginx/sites-enabled/default
+        state: link
+      when: ansible_os_family == "Debian"
+      notify: Restart nginx
+
+    # ------------------------------------------------------------------
+    # 3. Deploy server-specific HTML content
+    # ------------------------------------------------------------------
+    - name: Deploy custom index.html
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart nginx
+
+    # ------------------------------------------------------------------
+    # 4. Ensure nginx is running and enabled
+    # ------------------------------------------------------------------
+    - name: Ensure nginx is started and enabled
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted

@@ -1,0 +1,15 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# Do NOT commit terraform.tfvars to version control.
+
+openstack_auth_url    = "http://your-keystone-host:5000/v3"
+openstack_user_name   = "your-username"
+openstack_password    = "your-password"
+openstack_tenant_name = "your-project"
+openstack_region      = "RegionOne"
+
+image_id         = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+flavor_name      = "m1.small"
+network_id       = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+keypair_name     = "my-keypair"
+floating_ip_pool = "public"
+ssh_user         = "ubuntu"
