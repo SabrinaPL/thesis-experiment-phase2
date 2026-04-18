@@ -102,7 +102,7 @@ variable "region" {
 variable "availability_zone" {
   description = "Availability zone for the instance"
   type        = string
-  default     = "nova"
+  default     = "Education"
 }
 
 # SECURITY IMPROVEMENT: Instead of allowing SSH from the entire internet,
@@ -188,4 +188,18 @@ variable "web_sec_group" {
     sec_group_name        = "web-sg"
     sec_group_description = "Allow HTTP access"
   }
+}
+
+variable "webserver1" {
+  description = "Map of configuration values for web server 1"
+  type        = map(string)
+  default = {
+    web1_port_name = "web1-port"
+  }
+}
+
+variable "web_listening_port" {
+  description = "Port the web server listens on (used in security group rules)"
+  type        = number
+  default     = 80
 }
