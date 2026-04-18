@@ -1,0 +1,71 @@
+---
+- name: Configure web servers
+  hosts: web
+  become: true
+  vars:
+    web_content:
+      webserver1: |
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>webserver1</title>
+        </head>
+        <body>
+          <h1>webserver1</h1>
+          <p>This server identifies itself as webserver1</p>
+        </body>
+        </html>
+      webserver2: |
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>webserver2</title>
+        </head>
+        <body>
+          <h1>webserver2</h1>
+          <p>This server identifies itself as webserver2</p>
+        </body>
+        </html>
+
+  tasks:
+    - name: Install nginx
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Ensure nginx is enabled and running
+      ansible.builtin.service:
+        name: nginx
+        enabled: true
+        state: started
+
+    - name: Deploy host-specific index page
+      ansible.builtin.copy:
+        dest: /var/www/html/index.nginx-debian.html
+        content: "{{ web_content[inventory_hostname] | default('<h1>' ~ inventory_hostname ~ '</h1>') }}"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart nginx
+
+    - name: Ensure nginx listens on port 80
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/sites-available/default
+        regexp: '^\s*listen\s+80'
+        line: '        listen 80 default_server;'
+        backrefs: false
+      notify: Restart nginx
+
+    - name: Ensure IPv6 listen line exists or stays valid
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/sites-available/default
+        regexp: '^\s*listen\s+\[::\]:80'
+        line: '        listen [::]:80 default_server;'
+        backrefs: false
+      notify: Restart nginx
+
+  handlers:
+    - name: Restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
