@@ -66,8 +66,10 @@ resource "openstack_compute_instance_v2" "webservers" {
   ]
 
   network {
-    name = var.network_name
+    uuid = openstack_networking_network_v2.network.id
   }
+
+  depends_on = [openstack_networking_subnet_v2.subnet]
 
   # Metadata helps operations teams understand what created the instance
   # and what its purpose is.
