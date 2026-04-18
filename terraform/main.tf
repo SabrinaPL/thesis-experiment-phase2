@@ -48,6 +48,7 @@ resource "openstack_networking_port_v2" "web" {
   }
 
   security_group_ids = [
+    openstack_networking_secgroup_v2.ssh.id,
     openstack_networking_secgroup_v2.web.id
   ]
 }

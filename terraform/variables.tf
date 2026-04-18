@@ -31,11 +31,6 @@ variable "external_network_name" {
   type        = string
 }
 
-variable "private_network_name" {
-  description = "Private network where instances are attached"
-  type        = string
-}
-
 variable "image_name" {
   description = "Image name for the instances"
   type        = string
