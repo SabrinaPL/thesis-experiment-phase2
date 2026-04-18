@@ -1,93 +1,152 @@
-# Thesis project eval phase 2
+# Instructions to deploy and verify both servers independently
 
+## 1. Export OpenStack credentials securely
 
+Prefer environment variables instead of storing secrets in Terraform files:
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2.git
-git branch -M main
-git push -uf origin main
+```bash
+export OS_AUTH_URL="https://openstack.example.com:5000/v3"
+export OS_USERNAME="your-user"
+export OS_PASSWORD="your-password"
+export OS_PROJECT_NAME="your-project"
+export OS_USER_DOMAIN_NAME="Default"
+export OS_PROJECT_DOMAIN_NAME="Default"
+export OS_REGION_NAME="RegionOne"
 ```
 
-## Integrate with your tools
+If your cloud uses slightly different OpenStack variable names, use those required by your provider/auth setup.
 
-* [Set up project integrations](https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2/-/settings/integrations)
+## 2. Prepare Terraform variables
 
-## Collaborate with your team
+cd terraform
+cp terraform.tfvars.example terraform.tfvars
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Edit terraform.tfvars and set:
 
-## Test and Deploy
+* image_name
+* flavor_name
+* network_name
+* keypair_name
+* ssh_private_key_file
+* ansible_user
 
-Use the built-in continuous integration in GitLab.
+## 3. Initialize Terraform
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```bash
+terraform init
+```
 
-***
+Optional but recommended:
 
-# Editing this README
+```bash
+terraform fmt
+terraform validate
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 4. Review the plan
 
-## Suggestions for a good README
+```bash
+terraform plan -out=tfplan
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Check that Terraform will create:
 
-## Name
-Choose a self-explaining name for your project.
+* 1 security group
+* SSH rule
+* HTTP rule
+* 2 instances:
+  * webserver1
+  * webserver2
+* generated file:
+    * ansible/inventory.ini
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## 5. Apply the infrastructure
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+terraform apply tfplan
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## 6. Check outputs
+```bash
+terraform output
+terraform output server_ips
+terraform output inventory_file
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## 7. Review the generated inventory
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```bash
+cat ../ansible/inventory.ini
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Make sure the IPs are reachable from the machine where you will run Ansible.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Important: if these are private IPs and your workstation cannot reach them, you will need:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+* a VPN / bastion host, or
+* floating IPs attached to the instances.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## 8. Run the Ansible playbook
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+```bash
+cd ../ansible
+ansible-playbook -i inventory.ini site.yml
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Optional connectivity test first:
 
-## License
-For open source projects, say how it is licensed.
+```bash
+ansible -i inventory.ini all -m ping
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## 9. Verify each server independently
+
+Get the IPs from Terraform:
+
+```bash
+cd ../terraform
+terraform output server_ips
+```
+
+Example expected output:
+
+```
+server_ips = {
+  "webserver1" = "10.0.0.11"
+  "webserver2" = "10.0.0.12"
+}
+```
+
+Now verify each server separately:
+
+```bash
+curl http://10.0.0.11
+curl http://10.0.0.12
+```
+
+Expected result for webserver1:
+
+```html
+<html>
+  <body>
+    <h1>webserver1</h1>
+  </body>
+</html>
+```
+
+Expected result for webserver2:
+
+```html
+<html>
+  <body>
+    <h1>webserver2</h1>
+  </body>
+</html>
+```
+
+You can also test by hostname through Ansible inventory names:
+
+```bash
+ansible -i ../ansible/inventory.ini webserver1 -m command -a "curl -s http://localhost"
+ansible -i ../ansible/inventory.ini webserver2 -m command -a "curl -s http://localhost"
+```

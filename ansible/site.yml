@@ -1,0 +1,46 @@
+---
+- name: Configure nginx on both web servers
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Update apt cache on Debian/Ubuntu systems
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Install nginx
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Deploy a simple nginx site configuration that explicitly listens on port 80
+      ansible.builtin.template:
+        src: templates/nginx-default.conf.j2
+        dest: /etc/nginx/sites-available/default
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart nginx
+
+    - name: Deploy host-specific index.html content
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: '{{ web_content }}'
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart nginx
+
+    - name: Ensure nginx service is enabled and running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted

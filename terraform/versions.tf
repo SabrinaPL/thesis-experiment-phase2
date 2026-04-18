@@ -1,0 +1,15 @@
+terraform {
+  # Pin Terraform to a reasonably modern version for predictable behavior.
+  required_version = ">= 1.3.0"
+
+  required_providers {
+    openstack = {
+      source  = "terraform-provider-openstack/openstack"
+      version = "~> 1.54"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.5"
+    }
+  }
+}

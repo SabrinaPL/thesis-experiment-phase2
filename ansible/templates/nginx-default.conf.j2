@@ -1,0 +1,16 @@
+# This file is managed by Ansible.
+# We keep it simple so beginners can clearly see what nginx is doing.
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+
+    server_name _;
+
+    root /var/www/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
