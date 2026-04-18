@@ -91,9 +91,7 @@ resource "local_file" "ansible_inventory" {
     servers = {
       for name, instance in openstack_compute_instance_v2.webservers :
       name => {
-        # In many OpenStack environments, network[0].fixed_ip_v4 is a private IP.
-        # This works if Ansible runs from a host that can reach that network.
-        ip          = try(instance.network[0].fixed_ip_v4, instance.access_ip_v4)
+        ip          = openstack_networking_floatingip_v2.webservers[name].address
         web_content = var.servers[name].html_content
       }
     }

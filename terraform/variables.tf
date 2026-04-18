@@ -51,6 +51,11 @@ variable "external_network_id" {
   type        = string
 }
 
+variable "external_network_name" {
+  description = "Name of the external/public network for floating IP allocation."
+  type        = string
+}
+
 variable "keypair_name" {
   description = "Name of an existing OpenStack key pair for SSH access."
   type        = string
