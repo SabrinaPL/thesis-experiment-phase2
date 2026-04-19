@@ -1,0 +1,16 @@
+# terraform providers
+.terraform/
+
+# tfvars
+*tfvars
+
+# inventory.ini
+*inventory.ini
+
+# terraform state files
+*.tfstate
+*.tfstate.backup
+
+# lock files
+*.tfstate.lock.info
+*.terraform.lock.hcl
