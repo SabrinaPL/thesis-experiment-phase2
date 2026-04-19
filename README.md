@@ -1,93 +1,130 @@
-# Thesis project eval phase 2
+# 7. Deployment instructions
 
+## Step 1: Prepare credentials securely
 
+Avoid hardcoding secrets in files if possible. Export environment variables or use a secure .tfvars file not committed to version control.
 
-## Getting started
+Example:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
+```bash
+export TF_VAR_openstack_auth_url="https://openstack.example.com:5000/v3"
+export TF_VAR_openstack_region="RegionOne"
+export TF_VAR_openstack_tenant_name="myproject"
+export TF_VAR_openstack_user_name="myuser"
+export TF_VAR_openstack_password="mypassword"
+export TF_VAR_keypair_name="my-keypair"
+export TF_VAR_private_key_path="$HOME/.ssh/id_rsa"
+export TF_VAR_image_name="Ubuntu-22.04"
+export TF_VAR_flavor_name="m1.small"
+export TF_VAR_network_name="private-net"
+export TF_VAR_subnet_cidr="10.0.0.0/24"
+export TF_VAR_external_network_name="public"
+export TF_VAR_ssh_user="ubuntu"
 ```
-cd existing_repo
-git remote add origin https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2.git
-git branch -M main
-git push -uf origin main
+
+## Step 2: Initialize and apply Terraform
+
+```bash
+cd terraform
+terraform init
+terraform apply
 ```
 
-## Integrate with your tools
+Terraform will:
 
-* [Set up project integrations](https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2/-/settings/integrations)
+* create security groups
+* create webserver1, webserver2, loadbalancer
+* assign a floating IP to loadbalancer
+* generate ansible/inventory.ini
 
-## Collaborate with your team
+## Step 3: Review generated inventory
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Example: 
 
-## Test and Deploy
+```bash
+cat ../ansible/inventory.ini
+```
 
-Use the built-in continuous integration in GitLab.
+## Step 4: Run Ansible
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```bash
+cd ../ansible
+ansible-playbook playbook.yml
+```
 
-***
+This will:
 
-# Editing this README
+* install nginx on all three hosts
+* configure webserver1 and webserver2 to serve unique HTML on port 80
+* configure loadbalancer to listen on port 8082 and proxy to the web servers using round-robin
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 8. Verification steps
 
-## Suggestions for a good README
+### Verify security expectations
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+From outside the internal network:
+* loadbalancer:8082 should be reachable
+* loadbalancer:80 should not be exposed
+* webserver1:80 and webserver2:80 should not be reachable externally
 
-## Name
-Choose a self-explaining name for your project.
+Test:
+```bash
+curl http://<LOADBALANCER_FLOATING_IP>:8082
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Repeat several times:
+```bash
+for i in {1..6}; do curl -s http://<LOADBALANCER_FLOATING_IP>:8082 | grep "Hello from"; done
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Expected output alternates between:
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+* Hello from webserver1
+* Hello from webserver2
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+That demonstrates round-robin behavior.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Verify load balancer is not exposing port 80
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```bash
+curl -I http://<LOADBALANCER_FLOATING_IP>:80
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+This should fail to connect.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### Verify web servers are internal-only
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Since no floating IPs are attached to the web servers and their security group allows port 80 only from subnet_cidr, they are not directly accessible externally on port 80.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+If you SSH to the load balancer, you can test internal access:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```bash
+ssh -i ~/.ssh/id_rsa ubuntu@<LOADBALANCER_FLOATING_IP>
+curl http://<WEB1_PRIVATE_IP>:80
+curl http://<WEB2_PRIVATE_IP>:80
+```
 
-## License
-For open source projects, say how it is licensed.
+## 9. Notes on requirements mapping
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+* Three VMs provisioned: yes
+* Web SG
+  * SSH 22 from anywhere: yes
+  * HTTP 80 only from internal network: yes, via subnet_cidr
+* LB SG
+  * SSH 22 from anywhere: yes
+  * HTTP 8082 from external network: yes
+* Web servers not directly externally accessible on 80:
+  * no floating IPs
+  * SG restricts access to internal CIDR only
+* Load balancer must not expose port 80:
+  * only port lb_port opened
+  * nginx only listens on lb_port
+* Ports defined once using variables:
+  * Terraform: web_port, lb_port
+  * passed into Ansible inventory and reused in templates/playbooks
+* Round-robin:
+  * default NGINX upstream behavior, no alternative method set
+* No hardcoded credentials:
+  * credentials are variables, ideally supplied via env vars or secure tfvars
+
+If you want, I can also provide this as a single combined repository layout with all files rendered exactly as they would appear on disk.

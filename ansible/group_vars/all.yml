@@ -1,0 +1,4 @@
+---
+nginx_pkg: nginx
+web_port: '{{ web_port | default(80) }}'
+lb_port: '{{ lb_port | default(8082) }}'

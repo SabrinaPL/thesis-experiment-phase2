@@ -1,0 +1,17 @@
+openstack_auth_url      = "https://openstack.example.com:5000/v3"
+openstack_region        = "RegionOne"
+openstack_tenant_name   = "myproject"
+openstack_user_name     = "myuser"
+openstack_password      = "CHANGE_ME"
+keypair_name            = "my-keypair"
+private_key_path        = "~/.ssh/id_rsa"
+image_name              = "Ubuntu-22.04"
+flavor_name             = "m1.small"
+network_name            = "private-net"
+subnet_cidr             = "10.0.0.0/24"
+external_network_name   = "public"
+ssh_user                = "ubuntu"
+web_port                = 80
+lb_port                 = 8082
+
+# Note: do not commit real secrets. Prefer environment variables or a secure secrets mechanism.

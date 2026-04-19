@@ -1,0 +1,92 @@
+---
+- name: Configure web servers
+  hosts: web
+  become: true
+  vars:
+    server_identity: '{{ inventory_hostname }}'
+  tasks:
+    - name: Install nginx
+      ansible.builtin.package:
+        name: '{{ nginx_pkg }}'
+        state: present
+
+    - name: Ensure nginx is enabled and started
+      ansible.builtin.service:
+        name: nginx
+        enabled: true
+        state: started
+
+    - name: Deploy distinct index page
+      ansible.builtin.template:
+        src: templates/web-index.html.j2
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: '0644'
+      notify: restart nginx
+
+    - name: Ensure default nginx site listens on configured web port
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/default
+        mode: '0644'
+        content: |
+          server {
+              listen {{ web_port }} default_server;
+              listen [::]:{{ web_port }} default_server;
+
+              root /var/www/html;
+              index index.html index.htm;
+
+              server_name _;
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+      notify: restart nginx
+
+  handlers:
+    - name: restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+- name: Configure load balancer
+  hosts: loadbalancer
+  become: true
+  tasks:
+    - name: Install nginx
+      ansible.builtin.package:
+        name: '{{ nginx_pkg }}'
+        state: present
+
+    - name: Remove default nginx site if present
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: restart nginx
+
+    - name: Deploy nginx load balancer config
+      ansible.builtin.template:
+        src: templates/nginx-lb.conf.j2
+        dest: /etc/nginx/conf.d/loadbalancer.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: restart nginx
+
+    - name: Ensure nginx is enabled and started
+      ansible.builtin.service:
+        name: nginx
+        enabled: true
+        state: started
+
+    - name: Validate nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+  handlers:
+    - name: restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
