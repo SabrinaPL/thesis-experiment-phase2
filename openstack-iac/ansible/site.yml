@@ -1,0 +1,15 @@
+---
+# site.yml — master playbook
+# Run: ansible-playbook -i inventory/hosts.ini site.yml
+
+- name: Configure web servers
+  hosts: webservers
+  become: true
+  roles:
+    - webserver
+
+- name: Configure load balancer
+  hosts: loadbalancer
+  become: true
+  roles:
+    - loadbalancer

@@ -1,0 +1,14 @@
+# terraform.tfvars.example
+# Copy to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars to version control.
+
+external_network_name = "external-net"
+internal_cidr         = "192.168.100.0/24"
+dns_nameservers       = ["8.8.8.8", "8.8.4.4"]
+image_name            = "Ubuntu-22.04"
+flavor_name           = "m1.small"
+key_pair_name         = "my-keypair"        # <-- REQUIRED: your OpenStack key pair
+
+# Ports — change here and the value propagates to security groups + Ansible
+web_server_port = 80
+lb_listen_port  = 8082
