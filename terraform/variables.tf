@@ -52,6 +52,29 @@ variable "network_name" {
   type        = string
 }
 
+variable "subnetwork_name" {
+  description = "OpenStack subnet name"
+  type        = string
+}
+
+variable "router_name" {
+  description = "OpenStack router name"
+  type        = string
+}
+
+variable "external_network_id" {
+  description = "OpenStack external network ID for router gateway"
+  type        = string
+}
+
+variable "ssh" {
+  type = map(string)
+  default = {
+    name = "ssh-gpt-rag"
+    description = "SSH sec group for GPT RAG"
+  }
+}
+
 variable "subnet_cidr" {
   description = "Internal subnet CIDR used by instances, for allowing web access only from internal network"
   type        = string
