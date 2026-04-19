@@ -3,7 +3,7 @@ ${web1_name} ansible_host=${web1_ip}
 ${web2_name} ansible_host=${web2_ip}
 
 [web:vars]
-ansible_ssh_common_args='-o StrictHostKeyChecking=no -o ProxyCommand="ssh -i ${private_key} -o StrictHostKeyChecking=no -W %h:%p ${ssh_user}@${lb_ip}"'
+ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="ssh -W %h:%p -q ${ssh_user}@${lb_ip} -o IdentityFile=${private_key} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"'
 
 [loadbalancer]
 ${lb_name} ansible_host=${lb_ip} private_ip=${lb_private_ip}
