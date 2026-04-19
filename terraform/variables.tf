@@ -60,6 +60,14 @@ variable "ssh_user" {
   default     = "ubuntu"
 }
 
+variable "ssh" {
+  type = map(string)
+  default = {
+    name = "ssh-security-group"
+    description = "SSH security group"
+  }  
+}
+
 variable "webservers" {
   description = "Map of web server names to their configuration"
   type = map(object({
@@ -69,4 +77,29 @@ variable "webservers" {
     webserver1 = { name = "webserver1" }
     webserver2 = { name = "webserver2" }
   }
+}
+
+variable "network_name" {
+  description = "Name of the OpenStack network to create"
+  type        = string
+}
+
+variable "subnetwork_name" {
+  description = "Name of the OpenStack subnet to create"
+  type        = string
+}
+
+variable "router" {
+  description = "Name of the OpenStack router to create"
+  type        = string
+}
+
+variable "subnet_cidr" {
+  description = "CIDR block for the OpenStack subnet"
+  type        = string
+}
+
+variable "external_network_id" {
+  description = "ID of the external network for router gateway"
+  type        = string
 }

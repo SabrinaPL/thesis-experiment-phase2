@@ -15,3 +15,6 @@
 # lock files
 *.tfstate.lock.info
 *.terraform.lock.hcl
+
+# images
+images.csv
