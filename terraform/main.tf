@@ -6,10 +6,6 @@ provider "openstack" {
   password    = var.openstack_password
 }
 
-data "openstack_networking_network_v2" "network" {
-  name = var.network_name
-}
-
 resource "openstack_compute_secgroup_v2" "web_sg" {
   name        = "web-security-group"
   description = "Security group for internal web servers"
@@ -56,7 +52,7 @@ resource "openstack_compute_instance_v2" "webserver1" {
   security_groups = [openstack_compute_secgroup_v2.web_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.network.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 
@@ -68,7 +64,7 @@ resource "openstack_compute_instance_v2" "webserver2" {
   security_groups = [openstack_compute_secgroup_v2.web_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.network.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 
@@ -80,7 +76,7 @@ resource "openstack_compute_instance_v2" "loadbalancer" {
   security_groups = [openstack_compute_secgroup_v2.lb_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.network.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 
