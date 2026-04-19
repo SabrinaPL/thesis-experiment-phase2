@@ -1,0 +1,18 @@
+# terraform providers
+.terraform/
+
+# tfvars
+*tfvars
+
+# auto-generated Ansible files (written by Terraform outputs)
+*inventory.ini
+hosts.ini
+group_vars/all.yml
+
+# terraform state files
+*.tfstate
+*.tfstate.backup
+
+# lock files
+*.tfstate.lock.info
+*.terraform.lock.hcl
