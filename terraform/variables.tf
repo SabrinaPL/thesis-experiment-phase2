@@ -38,11 +38,6 @@ variable "flavor_name" {
   default     = "m1.small"
 }
 
-variable "network_id" {
-  description = "ID of the network to attach instances to"
-  type        = string
-}
-
 variable "keypair_name" {
   description = "Name of the SSH keypair already registered in OpenStack"
   type        = string
