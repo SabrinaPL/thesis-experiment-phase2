@@ -5,6 +5,10 @@
   vars:
     server_identity: '{{ inventory_hostname }}'
   tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+
     - name: Install nginx
       ansible.builtin.package:
         name: '{{ nginx_pkg }}'
@@ -55,6 +59,10 @@
   hosts: loadbalancer
   become: true
   tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+
     - name: Install nginx
       ansible.builtin.package:
         name: '{{ nginx_pkg }}'
