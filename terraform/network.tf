@@ -26,7 +26,7 @@ resource "openstack_networking_port_v2" "web1_port" {
   network_id     = openstack_networking_network_v2.network.id
   admin_state_up = true
 
-  security_groups_ids = [openstack_networking_secgroup_v2.web_sg.id, openstack_networking_secgroup_v2.ssh.id]
+  security_group_ids = [openstack_networking_secgroup_v2.web_sg.id, openstack_networking_secgroup_v2.ssh.id]
   depends_on = [openstack_networking_subnet_v2.subnet]
 }   
 
@@ -35,7 +35,7 @@ resource "openstack_networking_port_v2" "web2_port" {
   network_id     = openstack_networking_network_v2.network.id
   admin_state_up = true
 
-  security_groups_ids = [openstack_networking_secgroup_v2.web_sg.id, openstack_networking_secgroup_v2.ssh.id]
+  security_group_ids = [openstack_networking_secgroup_v2.web_sg.id, openstack_networking_secgroup_v2.ssh.id]
   depends_on = [openstack_networking_subnet_v2.subnet]
 }
 

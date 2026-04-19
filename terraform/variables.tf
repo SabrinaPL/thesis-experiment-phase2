@@ -89,7 +89,7 @@ variable "subnetwork_name" {
   type        = string
 }
 
-variable "router" {
+variable "router_name" {
   description = "Name of the OpenStack router to create"
   type        = string
 }
