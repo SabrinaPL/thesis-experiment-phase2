@@ -1,0 +1,24 @@
+- name: Update apt cache
+  apt:
+    update_cache: yes
+  become: yes
+
+- name: Install nginx
+  apt:
+    name: nginx
+    state: present
+  become: yes
+
+- name: Start nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: yes
+  become: yes
+
+- name: Configure nginx as load balancer
+  ansible.builtin.template:
+    src: nginx-lb.conf.j2
+    dest: /etc/nginx/nginx.conf
+  become: yes
+  notify: Reload nginx
