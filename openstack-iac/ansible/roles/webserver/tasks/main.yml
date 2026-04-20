@@ -25,6 +25,12 @@
     server_ip: "{{ ansible_default_ipv4.address }}"
   become: yes
 
+- name: Remove default nginx site to avoid default_server conflict
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  become: yes
+
 - name: Send updated ports configuration from template
   template:
     src: nginx-webserver.conf.j2
