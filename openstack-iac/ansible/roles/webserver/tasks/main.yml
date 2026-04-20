@@ -17,23 +17,17 @@
   become: yes
 
 - name: Deploy dynamic index.html using Jinja2 template
-  hosts: webservers
+  template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+  vars:
+    server_name: "{{ inventory_hostname }}"
+    server_ip: "{{ ansible_default_ipv4.address }}"
   become: yes
-  tasks:
-    - name: Render index.html template with server-specific data
-      template:
-        src: ./templates/index.html.j2
-        dest: /var/www/html/index.html
-      vars:
-        server_name: "{{ inventory_hostname }}"
-        server_ip: "{{ ansible_default_ipv4.address }}"
 
-- name: Change listening port
-  hosts: webservers
+- name: Send updated ports configuration from template
+  template:
+    src: nginx-webserver.conf.j2
+    dest: /etc/nginx/conf.d/webserver.conf
   become: yes
-  tasks:
-    - name: Send updated ports configuration from template
-      template:
-        src: ./templates/nginx-webserver.conf.j2
-        dest: /etc/nginx/conf.d/webserver.conf
-      notify: Reload nginx
+  notify: Reload nginx
