@@ -140,3 +140,8 @@ variable "allowed_ssh_cidr" {
   type        = string
   default     = "0.0.0.0/0" # WARNING: Open to all — tighten for production
 }
+
+variable "ssh_private_key_path" {
+  description = "Path to the SSH private key file matching the keypair registered in OpenStack"
+  type        = string
+}

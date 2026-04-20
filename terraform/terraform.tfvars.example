@@ -31,3 +31,10 @@ project_name = "lb-webapp"
 # SSH access restriction — CHANGE THIS IN PRODUCTION!
 # Example: allowed_ssh_cidr = "203.0.113.50/32"  (your office IP)
 allowed_ssh_cidr = "0.0.0.0/0"
+
+# Path to the local SSH private key matching keypair_name above.
+ssh_private_key_path = "~/.ssh/my-keypair.pem"
+
+# SSH access restriction — CHANGE THIS IN PRODUCTION!
+# Example: allowed_ssh_cidr = "203.0.113.50/32"  (your office IP)
+allowed_ssh_cidr = "0.0.0.0/0"

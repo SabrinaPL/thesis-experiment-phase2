@@ -65,3 +65,8 @@ output "lb_url" {
   description = "URL to access the load-balanced application"
   value       = "http://${openstack_networking_floatingip_v2.lb_fip.address}:${var.lb_port}"
 }
+
+output "ssh_private_key_path" {
+  description = "Path to the SSH private key used by Ansible to connect to instances"
+  value       = var.ssh_private_key_path
+}

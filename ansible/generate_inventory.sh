@@ -42,6 +42,8 @@ LB_FIP=$(terraform -chdir="$TERRAFORM_DIR" output -raw loadbalancer_floating_ip)
 WS1_PRIV=$(terraform -chdir="$TERRAFORM_DIR" output -raw webserver1_private_ip)
 WS2_PRIV=$(terraform -chdir="$TERRAFORM_DIR" output -raw webserver2_private_ip)
 
+SSH_KEY=$(terraform -chdir="$TERRAFORM_DIR" output -raw ssh_private_key_path)
+
 # Generate the inventory file using a "heredoc" (<<EOF ... EOF).
 # This creates a multi-line string and writes it to a file.
 cat > ansible/inventory.ini <<EOF
@@ -55,13 +57,13 @@ cat > ansible/inventory.ini <<EOF
 # private_ip: The internal IP used by the load balancer to reach them.
 # server_id: A unique identifier used in the HTML template.
 [webservers]
-webserver1 ansible_host=${WS1_FIP} private_ip=${WS1_PRIV} server_id=1
-webserver2 ansible_host=${WS2_FIP} private_ip=${WS2_PRIV} server_id=2
+webserver1 ansible_host=${WS1_FIP} private_ip=${WS1_PRIV} server_id=1 ansible_ssh_private_key_file=${SSH_KEY}
+webserver2 ansible_host=${WS2_FIP} private_ip=${WS2_PRIV} server_id=2 ansible_ssh_private_key_file=${SSH_KEY}
 
 # Load balancer group — runs nginx as a reverse proxy.
 # webserver*_private_ip: Used in the upstream block configuration.
 [loadbalancer]
-loadbalancer ansible_host=${LB_FIP} webserver1_private_ip=${WS1_PRIV} webserver2_private_ip=${WS2_PRIV}
+loadbalancer ansible_host=${LB_FIP} webserver1_private_ip=${WS1_PRIV} webserver2_private_ip=${WS2_PRIV} ansible_ssh_private_key_file=${SSH_KEY}
 EOF
 
 echo "✓ Inventory written to ansible/inventory.ini"
