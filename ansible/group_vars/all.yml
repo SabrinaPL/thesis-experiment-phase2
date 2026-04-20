@@ -1,0 +1,18 @@
+# =============================================================
+# group_vars/all.yml — Variables for ALL hosts
+# =============================================================
+# Files in group_vars/ automatically apply to hosts in the matching
+# group. 'all.yml' applies to every host in the inventory.
+#
+# WHY define ports here when they're already in Terraform?
+# Terraform manages infrastructure (security groups, firewalls).
+# Ansible manages configuration (nginx settings). Both need the
+# same port values, so we keep them in sync. In a more advanced
+# setup, you could auto-generate this file from Terraform outputs.
+# =============================================================
+
+# Port configuration — must match Terraform variables
+# These are the SAME values defined in terraform/variables.tf.
+# If you change them there, change them here too!
+webserver_port: 80
+lb_port: 8082

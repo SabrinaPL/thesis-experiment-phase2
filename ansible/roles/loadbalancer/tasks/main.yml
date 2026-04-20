@@ -1,0 +1,54 @@
+---
+# =============================================================
+# loadbalancer/tasks/main.yml — Load Balancer Configuration
+# =============================================================
+# This role installs nginx and configures it as a REVERSE PROXY
+# and LOAD BALANCER (not a web server).
+#
+# WHAT'S THE DIFFERENCE?
+#   - Web server: Serves its own HTML files directly.
+#   - Reverse proxy: Forwards requests to backend servers.
+#   - Load balancer: Distributes requests across multiple backends.
+#
+# Nginx can do all three! Here we configure it for the latter two.
+# =============================================================
+
+- name: Update apt package cache
+  ansible.builtin.apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Remove default nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Deploy nginx load balancer configuration
+  # This is the key template — it configures the upstream block
+  # (which web servers to forward to) and the proxy settings.
+  ansible.builtin.template:
+    src: nginx-lb.conf.j2
+    dest: /etc/nginx/sites-available/loadbalancer.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload nginx
+
+- name: Enable load balancer site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/loadbalancer.conf
+    dest: /etc/nginx/sites-enabled/loadbalancer.conf
+    state: link
+  notify: Reload nginx
+
+- name: Ensure nginx is running and enabled on boot
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

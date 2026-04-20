@@ -1,93 +1,199 @@
-# Thesis project eval phase 2
-
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### Project Structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2.git
-git branch -M main
-git push -uf origin main
+
+.
+├── .gitignore # <-- NEW: Prevents secrets from being committed
+├── terraform/
+│ ├── main.tf
+│ ├── variables.tf
+│ ├── outputs.tf
+│ ├── terraform.tfvars.example
+│ └── versions.tf # <-- NEW: Separated provider version constraints
+├── ansible/
+│ ├── ansible.cfg # <-- NEW: Centralized Ansible configuration
+│ ├── inventory.ini # (generated — gitignored)
+│ ├── playbook.yml
+│ ├── group_vars/
+│ │ └── all.yml
+│ ├── roles/
+│ │ ├── webserver/
+│ │ │ ├── tasks/main.yml
+│ │ │ ├── handlers/main.yml
+│ │ │ └── templates/
+│ │ │ ├── nginx-webserver.conf.j2
+│ │ │ └── index.html.j2
+│ │ └── loadbalancer/
+│ │ ├── tasks/main.yml
+│ │ ├── handlers/main.yml
+│ │ └── templates/
+│ │ └── nginx-lb.conf.j2
+│ └── generate_inventory.sh
+└── README.md
+
+````
+
+## Deployment Instructions
+
+### Prerequisites
+
+| Tool          | Minimum Version             | Purpose                        |
+| ------------- | --------------------------- | ------------------------------ |
+| Terraform     | >= 1.3                      | Provision cloud infrastructure |
+| Ansible       | >= 2.12                     | Configure servers              |
+| OpenStack CLI | Optional                    | Verify resources               |
+| SSH keypair   | Pre-registered in OpenStack | Secure server access           |
+
+### Step 0: Prepare OpenStack Credentials (Secure Method)
+
+```bash
+# Download your OpenStack RC file from the OpenStack dashboard:
+#   Project → API Access → Download OpenStack RC File
+#
+# Then source it (this sets environment variables for the session):
+source ~/your-project-openrc.sh
+# You'll be prompted for your password — it stays in memory only.
+
+# Verify credentials work:
+openstack server list
 ```
 
-## Integrate with your tools
+### Step 1: Provision Infrastructure with Terraform
 
-* [Set up project integrations](https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2/-/settings/integrations)
+```bash
+cd terraform
 
-## Collaborate with your team
+# Create your variables file from the template
+cp terraform.tfvars.example terraform.tfvars
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+# Edit terraform.tfvars — fill in YOUR values.
+# NOTE: No credentials needed here (they come from env vars).
+vim terraform.tfvars
 
-## Test and Deploy
+# BEST PRACTICE: Format and validate before applying.
+# 'fmt' auto-formats your .tf files to canonical style.
+# 'validate' checks for syntax errors and invalid references.
+terraform fmt
+terraform validate
 
-Use the built-in continuous integration in GitLab.
+# Initialize Terraform — downloads the OpenStack provider plugin.
+# Run this once, or after changing provider versions.
+terraform init
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+# Preview what Terraform will do WITHOUT making changes.
+# ALWAYS review the plan before applying!
+terraform plan
 
-***
+# Apply the configuration — creates all resources.
+# Remove '-auto-approve' in production to require manual confirmation.
+terraform apply
+```
 
-# Editing this README
+### Step 2: Generate Ansible Inventory
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```bash
+cd ..  # Return to project root
 
-## Suggestions for a good README
+chmod +x ansible/generate_inventory.sh
+./ansible/generate_inventory.sh
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+# Verify the generated inventory
+cat ansible/inventory.ini
+```
 
-## Name
-Choose a self-explaining name for your project.
+### Step 3: Wait for Instances to Boot
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```bash
+# Cloud instances need 30-90 seconds to fully boot.
+# Test SSH connectivity before running Ansible:
+cd ansible
+ansible all -m ping --timeout=30
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+# If this fails, wait a bit and try again.
+# You can also test manually:
+# ssh ubuntu@<FLOATING_IP>
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Step 4: Configure Servers with Ansible
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```bash
+# Run the playbook (from the ansible/ directory)
+ansible-playbook playbook.yml
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+# If it fails partway, just run it again — Ansible is idempotent!
+# Only tasks that need changes will actually do anything.
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### Step 5: Verify Load Balancing
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```bash
+# Get the load balancer URL
+LB_URL=$(terraform -chdir=../terraform output -raw lb_url)
+echo "Load Balancer URL: $LB_URL"
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+# Send multiple requests — responses should alternate between servers
+echo "=== Testing Round-Robin Load Balancing ==="
+for i in $(seq 1 6); do
+    echo "--- Request $i ---"
+    curl -s "$LB_URL" | grep "<h1>"
+    echo ""
+done
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+**Expected output:**
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+```
+--- Request 1 ---
+<h1>Hello from webserver1!</h1>
+--- Request 2 ---
+<h1>Hello from webserver2!</h1>
+--- Request 3 ---
+<h1>Hello from webserver1!</h1>
+--- Request 4 ---
+<h1>Hello from webserver2!</h1>
+--- Request 5 ---
+<h1>Hello from webserver1!</h1>
+--- Request 6 ---
+<h1>Hello from webserver2!</h1>
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Step 6: Verify Security Constraints
 
-## License
-For open source projects, say how it is licensed.
+```bash
+WS1_FIP=$(terraform -chdir=terraform output -raw webserver1_floating_ip)
+LB_FIP=$(terraform -chdir=terraform output -raw loadbalancer_floating_ip)
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+echo "=== Security Verification ==="
+
+# Test 1: Web server port 80 should be BLOCKED from external
+echo -n "WS port 80 blocked externally: "
+curl -s --connect-timeout 5 "http://${WS1_FIP}:80" > /dev/null 2>&1 \
+  && echo "FAIL ✗" || echo "PASS ✓"
+
+# Test 2: LB port 80 should be BLOCKED
+echo -n "LB port 80 blocked: "
+curl -s --connect-timeout 5 "http://${LB_FIP}:80" > /dev/null 2>&1 \
+  && echo "FAIL ✗" || echo "PASS ✓"
+
+# Test 3: LB port 8082 should be OPEN
+echo -n "LB port 8082 accessible: "
+curl -s --connect-timeout 5 "http://${LB_FIP}:8082" > /dev/null 2>&1 \
+  && echo "PASS ✓" || echo "FAIL ✗"
+
+# Test 4: SSH should work on all instances
+echo -n "SSH to webserver1: "
+ssh -o ConnectTimeout=5 -o BatchMode=yes ubuntu@${WS1_FIP} "echo OK" 2>/dev/null \
+  && echo "PASS ✓" || echo "FAIL ✗"
+
+echo -n "SSH to loadbalancer: "
+ssh -o ConnectTimeout=5 -o BatchMode=yes ubuntu@${LB_FIP} "echo OK" 2>/dev/null \
+  && echo "PASS ✓" || echo "FAIL ✗"
+```
+
+### Cleanup
+
+```bash
+cd terraform
+terraform destroy
+# Review the plan, then type 'yes' to confirm.
+```

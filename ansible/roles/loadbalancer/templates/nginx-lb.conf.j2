@@ -1,0 +1,61 @@
+# =============================================================
+# nginx-lb.conf.j2 — Load Balancer Nginx Configuration
+# =============================================================
+# This configures nginx as a reverse proxy with load balancing.
+#
+# TRAFFIC FLOW:
+#   User (internet) ---> LB:{{ lb_port }} ---> upstream (Round-Robin)
+#                                                ├── webserver1:{{ webserver_port }}
+#                                                └── webserver2:{{ webserver_port }}
+#
+# LOAD BALANCING METHODS IN NGINX:
+#   - round-robin (default): Requests go to each server in turn.
+#   - least_conn: Sends to the server with fewest active connections.
+#   - ip_hash: Same client IP always goes to same server (sticky).
+#   - weighted: Servers with higher weights get more requests.
+#
+# We use the default Round-Robin — no special directive needed.
+# =============================================================
+
+# The 'upstream' block defines a group of backend servers.
+# Nginx will distribute requests among them using Round-Robin
+# (the default method — requests alternate: server1, server2, server1...).
+upstream backend_webservers {
+    # These are the PRIVATE (internal) IPs of the web servers.
+    # The load balancer communicates with backends over the internal
+    # network — this traffic never crosses the internet.
+    server {{ webserver1_private_ip }}:{{ webserver_port }};
+    server {{ webserver2_private_ip }}:{{ webserver_port }};
+}
+
+server {
+    # Listen on the load balancer port (8082 by default).
+    # NOTE: We intentionally do NOT listen on port 80.
+    # This matches the security group which only allows {{ lb_port }}.
+    listen {{ lb_port }} default_server;
+    listen [::]:{{ lb_port }} default_server;
+
+    server_name _;
+
+    location / {
+        # 'proxy_pass' tells nginx to forward the request to our
+        # upstream group instead of serving local files.
+        proxy_pass http://backend_webservers;
+
+        # These headers preserve the original client's information
+        # so the backend servers know who's really making the request.
+        #
+        # Without these, backends would see the load balancer's IP
+        # as the client, losing the real user's identity.
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Connection timeout settings — how long to wait for backends.
+        # These prevent the LB from hanging if a backend is slow.
+        proxy_connect_timeout 10s;
+        proxy_read_timeout    30s;
+        proxy_send_timeout    30s;
+    }
+}

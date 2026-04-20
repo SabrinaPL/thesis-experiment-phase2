@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>{{ inventory_hostname }}</title>
+    <!--
+        This HTML is generated from a Jinja2 template.
+        Each web server gets a unique page because Ansible
+        substitutes variables with host-specific values:
+        - inventory_hostname: The name from the inventory file
+        - server_id: Set as a host variable (1 or 2)
+        - private_ip: The internal network IP address
+    -->
+  </head>
+  <body>
+    <h1>Hello from {{ inventory_hostname }}!</h1>
+    <p><strong>Server ID:</strong> {{ server_id }}</p>
+    <p><strong>Private IP:</strong> {{ private_ip }}</p>
+    <p><strong>Listening on port:</strong> {{ webserver_port }}</p>
+    <hr />
+    <p>
+      <em
+        >If you see this page alternating between servers when refreshing
+        through the load balancer, Round-Robin is working!</em
+      >
+    </p>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+# =============================================================
+# nginx-webserver.conf.j2 — Web Server Nginx Configuration
+# =============================================================
+# This is a Jinja2 template. Variables enclosed in {{ }} are
+# replaced with actual values when Ansible deploys this file.
+#
+# On this server, {{ webserver_port }} will be replaced with the
+# value from group_vars/all.yml (default: 80).
+# =============================================================
+
+server {
+    # Listen on the configured port for both IPv4 and IPv6.
+    # 'default_server' means this config handles requests that
+    # don't match any other server block.
+    listen {{ webserver_port }} default_server;
+    listen [::]:{{ webserver_port }} default_server;
+
+    # Document root — where nginx looks for files to serve.
+    root /var/www/html;
+    index index.html;
+
+    # '_' is a catch-all server name — matches any hostname.
+    server_name _;
+
+    location / {
+        # try_files attempts to serve the requested file.
+        # $uri: Try the exact path requested.
+        # $uri/: Try it as a directory (look for index.html inside).
+        # =404: If neither works, return a 404 Not Found error.
+        try_files $uri $uri/ =404;
+    }
+}

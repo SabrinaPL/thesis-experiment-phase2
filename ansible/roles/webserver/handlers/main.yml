@@ -1,0 +1,21 @@
+---
+# =============================================================
+# webserver/handlers/main.yml — Event-Driven Tasks
+# =============================================================
+# Handlers are special tasks that only run when "notified" by
+# another task. They're typically used for service restarts.
+#
+# WHY use handlers instead of a regular task?
+#   - A handler runs AT MOST ONCE, even if notified multiple times.
+#   - It only runs at the END of the play (after all tasks).
+#   - This prevents nginx from being reloaded 3 times if 3 config
+#     files changed — it reloads once with all changes applied.
+# =============================================================
+
+- name: Reload nginx
+  # 'reloaded' (not 'restarted') tells nginx to re-read its config
+  # without dropping existing connections. This is graceful — users
+  # won't notice a brief interruption.
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded

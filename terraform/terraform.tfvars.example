@@ -1,0 +1,33 @@
+# =============================================================
+# terraform.tfvars.example — Template for Variable Values
+# =============================================================
+# INSTRUCTIONS:
+#   1. Copy this file: cp terraform.tfvars.example terraform.tfvars
+#   2. Edit terraform.tfvars with your actual values
+#   3. NEVER commit terraform.tfvars to Git (it's in .gitignore)
+#
+# NOTE: OpenStack credentials (username, password, auth URL) are
+# now provided via environment variables, NOT in this file.
+# Run: source your-openrc.sh  (downloaded from OpenStack dashboard)
+# =============================================================
+
+external_network_name = "external"
+image_name            = "Ubuntu-22.04"
+flavor_name           = "m1.small"
+keypair_name          = "my-keypair"
+
+internal_network_cidr = "10.0.1.0/24"
+dns_nameservers       = ["8.8.8.8", "8.8.4.4"]
+
+# Ports — change these if needed; they propagate to security groups
+# and are also used in Ansible configuration.
+webserver_port = 80
+lb_port        = 8082
+
+# Resource organization
+environment  = "dev"
+project_name = "lb-webapp"
+
+# SSH access restriction — CHANGE THIS IN PRODUCTION!
+# Example: allowed_ssh_cidr = "203.0.113.50/32"  (your office IP)
+allowed_ssh_cidr = "0.0.0.0/0"

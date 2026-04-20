@@ -1,0 +1,96 @@
+---
+# =============================================================
+# webserver/tasks/main.yml — Web Server Configuration Tasks
+# =============================================================
+# This file lists the tasks that configure each web server.
+# Tasks run in order, top to bottom, on every host in the
+# 'webservers' group.
+#
+# IDEMPOTENCY: Every task is designed to be "idempotent" — running
+# it once or ten times produces the same result. This is a core
+# principle of Ansible and IaC in general. You should be able to
+# re-run this playbook safely without breaking anything.
+# =============================================================
+
+- name: Update apt package cache
+  # 'apt' is the package manager on Debian/Ubuntu systems.
+  # update_cache refreshes the list of available packages (like
+  # running 'apt update' manually).
+  # cache_valid_time: Skip the update if it was done less than
+  # 3600 seconds (1 hour) ago — saves time on repeated runs.
+  ansible.builtin.apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install nginx web server
+  # 'state: present' means "ensure this package is installed."
+  # If it's already installed, Ansible does nothing (idempotent).
+  # Other options: 'latest' (upgrade to newest), 'absent' (remove).
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Remove default nginx site configuration
+  # Nginx ships with a default site that listens on port 80.
+  # We remove it so it doesn't conflict with our custom config.
+  # 'state: absent' means "ensure this file does NOT exist."
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+  # 'notify' triggers the "Reload nginx" handler (defined in
+  # handlers/main.yml) but ONLY if this task actually changed
+  # something. If the file was already removed, the handler
+  # is NOT triggered — another example of idempotency.
+
+- name: Deploy nginx virtual host configuration
+  # 'template' copies a Jinja2 template file to the target host,
+  # substituting variables (like {{ webserver_port }}) with their
+  # actual values. This is how we inject dynamic configuration.
+  ansible.builtin.template:
+    src: nginx-webserver.conf.j2
+    dest: /etc/nginx/sites-available/webserver.conf
+    owner: root
+    group: root
+    mode: '0644' # Read/write for owner, read-only for others
+  notify: Reload nginx
+
+- name: Enable nginx virtual host (create symlink)
+  # Nginx on Debian/Ubuntu uses a 'sites-available/sites-enabled'
+  # pattern. Config files live in sites-available/, and you create
+  # symlinks in sites-enabled/ to activate them.
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/webserver.conf
+    dest: /etc/nginx/sites-enabled/webserver.conf
+    state: link # Create a symbolic link
+  notify: Reload nginx
+
+- name: Create web root directory
+  # This is where our HTML files will live.
+  # 'www-data' is the user that nginx runs as on Ubuntu.
+  ansible.builtin.file:
+    path: /var/www/html
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+
+- name: Deploy index.html identifying this server
+  # Each web server gets a DIFFERENT index.html thanks to the
+  # {{ inventory_hostname }} and {{ server_id }} variables in the
+  # template. This lets us verify load balancing is working by
+  # seeing which server responded.
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Ensure nginx is running and enabled on boot
+  # 'state: started' ensures nginx is running RIGHT NOW.
+  # 'enabled: true' ensures nginx starts automatically after reboot.
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

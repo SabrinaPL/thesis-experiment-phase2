@@ -1,0 +1,36 @@
+---
+# =============================================================
+# playbook.yml — Main Ansible Playbook
+# =============================================================
+# An Ansible playbook is a list of "plays." Each play targets a
+# group of hosts and applies a set of roles or tasks to them.
+#
+# EXECUTION ORDER:
+#   1. First, the "webservers" play runs on webserver1 and webserver2.
+#   2. Then, the "loadbalancer" play runs on the loadbalancer.
+#
+# This order matters! The load balancer needs to proxy to web
+# servers, so the web servers should be configured first.
+#
+# RUN WITH: ansible-playbook -i inventory.ini playbook.yml
+# (or just 'ansible-playbook playbook.yml' if ansible.cfg is set)
+# =============================================================
+
+- name: Configure Web Servers
+  hosts: webservers
+  # 'become: true' runs tasks as root (via sudo).
+  # Needed because installing packages and editing nginx configs
+  # requires root privileges. This is set in ansible.cfg globally
+  # but we make it explicit here for clarity.
+  become: true
+  roles:
+    # Roles are reusable units of Ansible automation.
+    # The 'webserver' role (in roles/webserver/) installs nginx,
+    # deploys config files, and creates the HTML page.
+    - webserver
+
+- name: Configure Load Balancer
+  hosts: loadbalancer
+  become: true
+  roles:
+    - loadbalancer

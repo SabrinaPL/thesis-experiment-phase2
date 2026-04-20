@@ -1,0 +1,36 @@
+# =============================================================
+# .gitignore — CRITICAL for security!
+# This file tells Git which files to NEVER track or commit.
+# Without this, you risk pushing secrets (passwords, keys,
+# API tokens) to a shared repository where anyone can see them.
+# =============================================================
+
+# Terraform state files contain the full state of your infrastructure,
+# including any sensitive values (passwords, IPs, etc.).
+# NEVER commit these — use a remote backend in production instead.
+*.tfstate
+*.tfstate.*
+
+# This directory is created by 'terraform init' and contains
+# downloaded provider plugins. It's large and machine-specific.
+.terraform/
+
+# The .tfvars file is where you put actual values for your variables,
+# often including credentials. The .example file is safe to commit
+# as a template; the real one is not.
+terraform.tfvars
+
+# Terraform crash logs (generated when Terraform encounters a bug)
+crash.log
+
+# Lock file for provider versions — this one IS safe to commit,
+# but some teams choose to ignore it. We'll keep it.
+# !.terraform.lock.hcl
+
+# Ansible retry files are created when a playbook fails partway.
+# They're temporary and should not be committed.
+*.retry
+
+# The generated inventory contains IP addresses of your infrastructure.
+# It's environment-specific and should be regenerated, not committed.
+ansible/inventory.ini
