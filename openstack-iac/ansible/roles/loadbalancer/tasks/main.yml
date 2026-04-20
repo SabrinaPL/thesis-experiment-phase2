@@ -17,8 +17,21 @@
   become: yes
 
 - name: Configure nginx as load balancer
-  ansible.builtin.template:
-    src: nginx-lb.conf.j2
-    dest: /etc/nginx/nginx.conf
+  hosts: loadbalancer
   become: yes
-  notify: Reload nginx
+  vars:
+    webserver1_private_ip: "{{ hostvars[groups['webservers'][0]]['ansible_default_ipv4']['address'] }}"
+    webserver2_private_ip: "{{ hostvars[groups['webservers'][1]]['ansible_default_ipv4']['address'] }}"
+
+  tasks:
+    - name: Deploy nginx load balancer config
+      template:
+        src: ./templates/nginx-lb.conf.j2
+        dest: /etc/nginx/conf.d/lb.conf
+      notify: restart-nginx
+
+    - name: Ensure nginx is running
+      service:
+        name: nginx
+        state: started
+        enabled: yes
