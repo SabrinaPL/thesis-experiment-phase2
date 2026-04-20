@@ -159,7 +159,7 @@ resource "openstack_networking_secgroup_rule_v2" "ws_http_ingress_internal" {
   protocol          = "tcp"
   port_range_min    = var.webserver_port
   port_range_max    = var.webserver_port
-  remote_ip_prefix  = var.internal_network_cidr  # <-- INTERNAL ONLY
+  remote_ip_prefix  = var.internal_network_cidr # <-- INTERNAL ONLY
   security_group_id = openstack_networking_secgroup_v2.webserver_sg.id
 }
 
@@ -209,9 +209,9 @@ resource "openstack_networking_secgroup_rule_v2" "lb_http_ingress" {
   direction         = "ingress"
   ethertype         = "IPv4"
   protocol          = "tcp"
-  port_range_min    = var.lb_port    # Uses variable — single source of truth
+  port_range_min    = var.lb_port # Uses variable — single source of truth
   port_range_max    = var.lb_port
-  remote_ip_prefix  = "0.0.0.0/0"   # Open to internet (this is the entry point)
+  remote_ip_prefix  = "0.0.0.0/0" # Open to internet (this is the entry point)
   security_group_id = openstack_networking_secgroup_v2.lb_sg.id
 }
 

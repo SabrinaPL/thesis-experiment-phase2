@@ -22,7 +22,7 @@ terraform {
     # The OpenStack provider lets Terraform manage OpenStack resources
     # (VMs, networks, security groups, etc.) via the OpenStack API.
     openstack = {
-      source  = "terraform-provider-openstack/openstack"
+      source = "terraform-provider-openstack/openstack"
       # The "~>" operator means "allow only patch version updates."
       # ~> 1.54 allows 1.54.0, 1.54.1, etc. but NOT 1.55.0.
       # This protects you from breaking changes in minor releases.
