@@ -3,7 +3,7 @@ stages:
   - apply
 
 variables:
-  TF_ROOT: "terraform"
+  TF_ROOT: "openstack-webapp-iac/terraform"
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
 
