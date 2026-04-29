@@ -70,5 +70,5 @@ terraform_apply:
       -backend-config="retry_wait_min=5"
     - terraform apply -auto-approve
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "experiment-4-gpt-raw"'
       when: manual
