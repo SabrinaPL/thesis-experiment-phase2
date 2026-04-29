@@ -1,0 +1,19 @@
+[nfs]
+nfs-1 ansible_host=10.0.0.10
+
+[web]
+web-1 ansible_host=10.0.0.11
+web-2 ansible_host=10.0.0.12
+
+[lb]
+lb-1 ansible_host=10.0.0.20
+
+[all:vars]
+ansible_user=ubuntu
+ansible_ssh_private_key_file=~/.ssh/id_rsa
+nfs_server_ip=10.0.0.10
+nfs_export_path=/srv/shared
+web_mount_path=/var/www/html
+nfs_device=/dev/vdb
+
+# In a production setup, generate this inventory from Terraform outputs rather than maintaining it manually.

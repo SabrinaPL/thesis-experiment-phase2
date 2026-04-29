@@ -1,0 +1,21 @@
+openstack_auth_url     = "https://openstack.example.com:5000/v3"
+openstack_region       = "RegionOne"
+openstack_tenant_name  = "example-project"
+openstack_domain_name  = "Default"
+
+external_network_id    = "external-network-id"
+internal_network_id    = "internal-network-id"
+internal_subnet_cidr   = "10.0.0.0/24"
+
+image_name             = "Ubuntu-22.04"
+flavor_name            = "m1.small"
+key_pair_name          = "my-keypair"
+
+ssh_allowed_cidr       = "203.0.113.10/32"
+lb_http_allowed_cidr   = "0.0.0.0/0"
+
+web_count              = 2
+nfs_volume_size_gb     = 20
+instance_name_prefix   = "webapp"
+
+# Do not commit a real terraform.tfvars file if it contains environment-specific or sensitive values.

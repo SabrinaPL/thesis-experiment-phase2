@@ -1,0 +1,74 @@
+stages:
+  - validate
+  - apply
+
+variables:
+  TF_ROOT: "terraform"
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+  TF_VAR_openstack_auth_url: "$OPENSTACK_AUTH_URL"
+  TF_VAR_openstack_region: "$OPENSTACK_REGION"
+  TF_VAR_openstack_user_name: "$OPENSTACK_USER_NAME"
+  TF_VAR_openstack_password: "$OPENSTACK_PASSWORD"
+  TF_VAR_openstack_tenant_name: "$OPENSTACK_TENANT_NAME"
+  TF_VAR_openstack_domain_name: "$OPENSTACK_DOMAIN_NAME"
+
+  TF_VAR_external_network_id: "$OPENSTACK_EXTERNAL_NETWORK_ID"
+  TF_VAR_internal_network_id: "$OPENSTACK_INTERNAL_NETWORK_ID"
+  TF_VAR_internal_subnet_cidr: "$OPENSTACK_INTERNAL_SUBNET_CIDR"
+
+  TF_VAR_image_name: "$OPENSTACK_IMAGE_NAME"
+  TF_VAR_flavor_name: "$OPENSTACK_FLAVOR_NAME"
+  TF_VAR_key_pair_name: "$OPENSTACK_KEY_PAIR_NAME"
+
+  TF_VAR_ssh_allowed_cidr: "$SSH_ALLOWED_CIDR"
+  TF_VAR_lb_http_allowed_cidr: "$LB_HTTP_ALLOWED_CIDR"
+
+  TF_VAR_web_count: "$WEB_COUNT"
+  TF_VAR_nfs_volume_size_gb: "$NFS_VOLUME_SIZE_GB"
+  TF_VAR_instance_name_prefix: "$INSTANCE_NAME_PREFIX"
+
+default:
+  image:
+    name: hashicorp/terraform:1.6
+    entrypoint: [""]
+
+  before_script:
+    - cd "$TF_ROOT"
+    - terraform --version
+
+terraform_validate:
+  stage: validate
+  script:
+    - >
+      terraform init
+      -backend-config="address=${TF_STATE_ADDRESS}"
+      -backend-config="lock_address=${TF_STATE_LOCK_ADDRESS}"
+      -backend-config="unlock_address=${TF_STATE_UNLOCK_ADDRESS}"
+      -backend-config="username=${TF_STATE_USERNAME}"
+      -backend-config="password=${TF_STATE_PASSWORD}"
+      -backend-config="lock_method=POST"
+      -backend-config="unlock_method=DELETE"
+      -backend-config="retry_wait_min=5"
+    - terraform validate
+
+terraform_apply:
+  stage: apply
+  needs:
+    - terraform_validate
+  script:
+    - >
+      terraform init
+      -backend-config="address=${TF_STATE_ADDRESS}"
+      -backend-config="lock_address=${TF_STATE_LOCK_ADDRESS}"
+      -backend-config="unlock_address=${TF_STATE_UNLOCK_ADDRESS}"
+      -backend-config="username=${TF_STATE_USERNAME}"
+      -backend-config="password=${TF_STATE_PASSWORD}"
+      -backend-config="lock_method=POST"
+      -backend-config="unlock_method=DELETE"
+      -backend-config="retry_wait_min=5"
+    - terraform apply -auto-approve
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual

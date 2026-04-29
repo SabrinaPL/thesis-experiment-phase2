@@ -1,93 +1,165 @@
-# Thesis project eval phase 2
+# Instructions
 
+## Required GitLab CI variables
 
+Store these in GitLab → Settings → CI/CD → Variables.
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Mark sensitive values as masked and protected where appropriate.
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2.git
-git branch -M main
-git push -uf origin main
+OPENSTACK_AUTH_URL
+OPENSTACK_REGION
+OPENSTACK_USER_NAME
+OPENSTACK_PASSWORD
+OPENSTACK_TENANT_NAME
+OPENSTACK_DOMAIN_NAME
+
+OPENSTACK_EXTERNAL_NETWORK_ID
+OPENSTACK_INTERNAL_NETWORK_ID
+OPENSTACK_INTERNAL_SUBNET_CIDR
+
+OPENSTACK_IMAGE_NAME
+OPENSTACK_FLAVOR_NAME
+OPENSTACK_KEY_PAIR_NAME
+
+SSH_ALLOWED_CIDR
+LB_HTTP_ALLOWED_CIDR
+
+WEB_COUNT
+NFS_VOLUME_SIZE_GB
+INSTANCE_NAME_PREFIX
+
+TF_STATE_ADDRESS
+TF_STATE_LOCK_ADDRESS
+TF_STATE_UNLOCK_ADDRESS
+TF_STATE_USERNAME
+TF_STATE_PASSWORD
 ```
 
-## Integrate with your tools
+Example GitLab-managed Terraform state values:
 
-* [Set up project integrations](https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2/-/settings/integrations)
+```
+TF_STATE_ADDRESS=https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/terraform/state/openstack-webapp
+TF_STATE_LOCK_ADDRESS=https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/terraform/state/openstack-webapp/lock
+TF_STATE_UNLOCK_ADDRESS=https://gitlab.example.com/api/v4/projects/<PROJECT_ID>/terraform/state/openstack-webapp/lock
+TF_STATE_USERNAME=gitlab-ci-token
+TF_STATE_PASSWORD=$CI_JOB_TOKEN
+```
 
-## Collaborate with your team
+Do not commit these values.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Storage architecture explanation
 
-## Test and Deploy
+The NFS storage layer uses an OpenStack block storage volume attached to a dedicated NFS server.
 
-Use the built-in continuous integration in GitLab.
+```
+OpenStack Cinder Volume
+        │
+        ▼
+NFS Server
+        │ exports /srv/shared
+        ▼
+Web Server 1 mounts NFS share at /var/www/html
+Web Server 2 mounts NFS share at /var/www/html
+        │
+        ▼
+nginx serves the same shared content from both web servers
+```
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+The persistent data lives on the attached OpenStack volume, not on the ephemeral root disk of the NFS instance. The NFS server mounts the volume at /srv/shared and exports it to the internal network. Both web servers mount that export at /var/www/html, so nginx on both servers serves the same content.
 
-***
+This design gives the application shared persistent storage while keeping the web servers stateless. If a web server is rebuilt, it can remount the NFS share and continue serving the same content.
 
-# Editing this README
+## Load balancing behavior
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+The load balancer is a separate nginx instance listening on port 8082.
 
-## Suggestions for a good README
+It forwards traffic to:
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```
+web-1:80
+web-2:80
+```
 
-## Name
-Choose a self-explaining name for your project.
+nginx uses round-robin balancing by default when multiple upstream servers are declared without additional weighting. External clients access:
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```
+http://<load_balancer_floating_ip>:8082
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+The web servers only allow HTTP from the internal subnet. External HTTP access is exposed only through the load balancer.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## CI/CD workflow explanation
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+The GitLab CI pipeline has two stages:
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```
+validate → apply
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+The validate stage runs:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```
+terraform init
+terraform validate
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+The apply stage runs:
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```
+terraform init
+terraform apply -auto-approve
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+The apply job is restricted to the main branch and is marked as manual, which prevents every commit from automatically modifying infrastructure.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+A typical workflow is:
 
-## License
-For open source projects, say how it is licensed.
+```
+Developer pushes Terraform changes
+        │
+        ▼
+GitLab runs terraform init and validate
+        │
+        ▼
+Reviewer approves merge to main
+        │
+        ▼
+Operator manually triggers terraform apply
+        │
+        ▼
+OpenStack infrastructure is provisioned or updated
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## Terraform state management approach
+
+Terraform state is stored remotely using the http backend.
+
+The repository contains only this:
+
+```
+backend "http" {}
+```
+
+Actual backend details are injected at runtime using GitLab CI/CD variables:
+
+```
+terraform init \
+  -backend-config="address=${TF_STATE_ADDRESS}" \
+  -backend-config="lock_address=${TF_STATE_LOCK_ADDRESS}" \
+  -backend-config="unlock_address=${TF_STATE_UNLOCK_ADDRESS}" \
+  -backend-config="username=${TF_STATE_USERNAME}" \
+  -backend-config="password=${TF_STATE_PASSWORD}"
+```
+
+This keeps state configuration flexible and avoids storing secrets or user-specific backend URLs in source control.
+
+Remote state provides:
+
+* Centralized Terraform state storage
+* State locking
+* Safer team collaboration
+* No local .tfstate files committed to Git
+* Better separation between code and sensitive infrastructure metadata
+
+The .tfstate file may contain sensitive values, so it should always be treated as confidential and stored only in a secured backend.
