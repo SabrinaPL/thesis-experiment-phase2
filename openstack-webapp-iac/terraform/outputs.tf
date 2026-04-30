@@ -22,6 +22,6 @@ output "load_balancer_floating_ip" {
 }
 
 output "nfs_volume_id" {
-  description = "Attached NFS data volume ID"
-  value       = openstack_blockstorage_volume_v3.nfs_data.id
+  description = "Attached NFS data volume ID (empty when create_nfs_volume is false)"
+  value       = var.create_nfs_volume ? openstack_blockstorage_volume_v3.nfs_data[0].id : null
 }
