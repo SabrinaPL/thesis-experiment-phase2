@@ -30,10 +30,8 @@ variables:
   TF_VAR_instance_name_prefix: "$INSTANCE_NAME_PREFIX"
 
 default:
-  image:
-    name: hashicorp/terraform:1.6
-    entrypoint: [""]
-
+  tags:
+    - cumulus
   before_script:
     - cd "$TF_ROOT"
     - terraform --version
