@@ -3,6 +3,6 @@ provider "openstack" {
   region      = var.openstack_region
   user_name   = var.openstack_user_name
   password    = var.openstack_password
-  tenant_name = var.openstack_tenant_name
+  project_name = var.openstack_project_name
   domain_name = var.openstack_domain_name
 }

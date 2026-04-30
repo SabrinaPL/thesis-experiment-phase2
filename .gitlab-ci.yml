@@ -11,7 +11,7 @@ variables:
   TF_VAR_openstack_region: "$OPENSTACK_REGION"
   TF_VAR_openstack_user_name: "$OPENSTACK_USER_NAME"
   TF_VAR_openstack_password: "$OPENSTACK_PASSWORD"
-  TF_VAR_openstack_tenant_name: "$OPENSTACK_TENANT_NAME"
+  TF_VAR_openstack_project_name: "$OPENSTACK_PROJECT_NAME"
   TF_VAR_openstack_domain_name: "$OPENSTACK_DOMAIN_NAME"
 
   TF_VAR_external_network_id: "$OPENSTACK_EXTERNAL_NETWORK_ID"
