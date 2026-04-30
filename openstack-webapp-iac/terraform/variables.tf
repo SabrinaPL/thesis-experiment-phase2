@@ -20,7 +20,7 @@ variable "openstack_password" {
   sensitive   = true
 }
 
-variable "openstack_tenant_name" {
+variable "openstack_project_name" {
   description = "OpenStack project or tenant name"
   type        = string
 }
