@@ -8,6 +8,7 @@
     nfs_device: "/dev/vdb"
     nfs_filesystem: "ext4"
     nfs_allowed_cidr: "10.0.0.0/24"
+    use_volume: false
 
   tasks:
     - name: Install NFS server packages
@@ -22,7 +23,7 @@
       filesystem:
         fstype: "{{ nfs_filesystem }}"
         dev: "{{ nfs_device }}"
-      when: nfs_device is defined
+      when: use_volume | bool
 
     - name: Create NFS export directory
       file:
@@ -39,6 +40,7 @@
         fstype: "{{ nfs_filesystem }}"
         opts: defaults
         state: mounted
+      when: use_volume | bool
 
     - name: Create default index page on shared storage
       copy:
