@@ -4,9 +4,7 @@
   become: true
 
   vars:
-    web_backend_ips:
-      - "10.0.0.11"
-      - "10.0.0.12"
+    web_backend_ips: "{{ groups['web'] | map('extract', hostvars, 'ansible_host') | list }}"
 
   tasks:
     - name: Install nginx
