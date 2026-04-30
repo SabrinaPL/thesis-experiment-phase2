@@ -32,7 +32,12 @@ variable "openstack_domain_name" {
 }
 
 variable "external_network_id" {
-  description = "External OpenStack network ID"
+  description = "External OpenStack network ID (used for router gateway)"
+  type        = string
+}
+
+variable "external_network_name" {
+  description = "External OpenStack network name (used for floating IP pool)"
   type        = string
 }
 
@@ -52,8 +57,13 @@ variable "router_name" {
 }
 
 variable "internal_subnet_cidr" {
-  description = "Internal subnet CIDR allowed to access web servers"
+  description = "Internal subnet CIDR (e.g. 10.0.0.0/24)"
   type        = string
+
+  validation {
+    condition     = can(cidrnetmask(var.internal_subnet_cidr))
+    error_message = "internal_subnet_cidr must be a valid CIDR block (e.g. 10.0.0.0/24)."
+  }
 }
 
 variable "image_name" {
@@ -91,6 +101,12 @@ variable "nfs_volume_size_gb" {
   description = "Size of the NFS persistent volume in GB"
   type        = number
   default     = 20
+}
+
+variable "create_nfs_volume" {
+  description = "Whether to create and attach a persistent block volume for the NFS server (requires volume quota > 0)"
+  type        = bool
+  default     = false
 }
 
 variable "instance_name_prefix" {

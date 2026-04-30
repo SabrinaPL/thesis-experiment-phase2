@@ -51,7 +51,7 @@ resource "openstack_compute_instance_v2" "nfs" {
 }
 
 resource "openstack_networking_floatingip_v2" "lb_fip" {
-  pool = var.external_network_id
+  pool = var.external_network_name
 }
 
 resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc" {
