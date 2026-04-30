@@ -13,6 +13,16 @@ resource "openstack_networking_secgroup_rule_v2" "web_ssh" {
   security_group_id = openstack_networking_secgroup_v2.web.id
 }
 
+resource "openstack_networking_secgroup_rule_v2" "web_ssh_internal" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = var.internal_subnet_cidr
+  security_group_id = openstack_networking_secgroup_v2.web.id
+}
+
 resource "openstack_networking_secgroup_rule_v2" "web_http_internal" {
   direction         = "ingress"
   ethertype         = "IPv4"
@@ -60,6 +70,16 @@ resource "openstack_networking_secgroup_rule_v2" "nfs_ssh" {
   port_range_min    = 22
   port_range_max    = 22
   remote_ip_prefix  = var.ssh_allowed_cidr
+  security_group_id = openstack_networking_secgroup_v2.nfs.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "nfs_ssh_internal" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = var.internal_subnet_cidr
   security_group_id = openstack_networking_secgroup_v2.nfs.id
 }
 
