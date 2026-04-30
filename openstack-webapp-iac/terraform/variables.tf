@@ -36,8 +36,18 @@ variable "external_network_id" {
   type        = string
 }
 
-variable "internal_network_id" {
-  description = "Internal network ID used by instances"
+variable "network_name" {
+  description = "Name of the internal network"
+  type        = string
+}
+
+variable "subnet_name" {
+  description = "Name of the internal subnet"
+  type        = string
+}
+
+variable "router_name" {
+  description = "Name of the router connecting internal and external networks"
   type        = string
 }
 

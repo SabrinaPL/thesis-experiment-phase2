@@ -10,8 +10,10 @@ resource "openstack_compute_instance_v2" "web" {
   ]
 
   network {
-    uuid = var.internal_network_id
+    uuid = openstack_networking_network_v2.network.id
   }
+
+  depends_on = [openstack_networking_router_interface_v2.router_interface]
 }
 
 resource "openstack_compute_instance_v2" "load_balancer" {
@@ -25,8 +27,10 @@ resource "openstack_compute_instance_v2" "load_balancer" {
   ]
 
   network {
-    uuid = var.internal_network_id
+    uuid = openstack_networking_network_v2.network.id
   }
+
+  depends_on = [openstack_networking_router_interface_v2.router_interface]
 }
 
 resource "openstack_compute_instance_v2" "nfs" {
@@ -40,8 +44,10 @@ resource "openstack_compute_instance_v2" "nfs" {
   ]
 
   network {
-    uuid = var.internal_network_id
+    uuid = openstack_networking_network_v2.network.id
   }
+
+  depends_on = [openstack_networking_router_interface_v2.router_interface]
 }
 
 resource "openstack_networking_floatingip_v2" "lb_fip" {
