@@ -16,6 +16,7 @@ variables:
 
   TF_VAR_external_network_id: "$OPENSTACK_EXTERNAL_NETWORK_ID"
   TF_VAR_network_name: "$OPENSTACK_NETWORK_NAME"
+  TF_VAR_external_network_name: "$OPENSTACK_EXTERNAL_NETWORK_NAME"
   TF_VAR_subnet_name: "$OPENSTACK_SUBNET_NAME"
   TF_VAR_router_name: "$OPENSTACK_ROUTER_NAME"
   TF_VAR_internal_subnet_cidr: "$OPENSTACK_INTERNAL_SUBNET_CIDR"
