@@ -4,7 +4,7 @@
   become: true
 
   vars:
-    nfs_server_ip: "10.0.0.10"
+    nfs_server_ip: "{{ hostvars[groups['nfs'][0]]['ansible_host'] }}"
     nfs_export_path: "/srv/shared"
     web_mount_path: "/var/www/html"
 
