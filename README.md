@@ -1,93 +1,252 @@
-# Thesis project eval phase 2
+# Final Improved IaC
 
+---
 
+## Repository structure
 
-## Getting started
+```text
+.
+├── terraform
+│   ├── versions.tf
+│   ├── backend.tf
+│   ├── provider.tf
+│   ├── variables.tf
+│   ├── main.tf
+│   ├── outputs.tf
+│   ├── ansible_inventory.tpl
+│   └── cloud-init
+│       └── bootstrap.yaml
+├── ansible
+│   ├── site.yml
+│   ├── group_vars
+│   │   └── all.yml
+│   ├── nfs.yml
+│   ├── web.yml
+│   └── lb.yml
+└── .gitlab-ci.yml
+```
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Explanation
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+### 1. Storage architecture: volume + NFS
 
-## Add your files
+This design uses two layers for persistence and sharing:
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+* OpenStack block storage volume
+* NFS service running on a dedicated VM
+
+### How it works
+
+1. Terraform provisions an OpenStack block volume.
+2. Terraform attaches that volume to the NFS server.
+3. Ansible:
+   - formats the volume
+   - mounts it on the NFS server
+   - exports a shared directory
+4. Both web servers mount that exported directory.
+5. nginx on each web server serves content directly from the mounted NFS share.
+
+### Why this design is useful
+
+* The volume is persistent, so data survives if the NFS VM is replaced.
+* The NFS server provides shared access so both web servers see the same files.
+* The load balancer distributes requests to the two web servers using nginx’s default round-robin behavior.
+
+### Request flow
+
+Client → Load Balancer on 8082 → Web Server 1 or Web Server 2 on 80 → Shared files on NFS-backed storage
+
+### CI/CD workflow
+
+The GitLab pipeline has two stages:
+
+#### Validate
+Runs:
+
+terraform fmt -check -recursive
+terraform init
+terraform validate
+Purpose:
+
+checks style/formatting
+initializes providers and backend
+catches configuration errors early
+
+#### Apply
+Runs:
+
+terraform init
+terraform apply -auto-approve
+Purpose:
+
+creates or updates infrastructure from the default branch
+Why this follows IaC best practices
+The retrieved guidance emphasized:
+
+version-controlled IaC
+formatting and validation on every change
+automation in CI/CD
+remote state management
+secrets outside the repository
+This pipeline supports those practices.
+
+#### 3. Terraform state management approach
+
+This solution uses:
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2.git
-git branch -M main
-git push -uf origin main
+terraform {
+  backend "http" {}
+}
 ```
 
-## Integrate with your tools
+##### Why remote state matters
+Local state is risky in CI because:
 
-* [Set up project integrations](https://gitlab.lnu.se/sp223kz/thesis-project-eval-phase-2/-/settings/integrations)
+* CI runners are ephemeral
+* local files can be lost
+* collaboration becomes difficult
+* concurrent applies can corrupt state
 
-## Collaborate with your team
+##### Why HTTP backend works here
+GitLab-compatible HTTP backends allow:
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+* centralized state storage
+* locking support
+* credentials supplied through CI variables
 
-## Test and Deploy
+##### How backend config is secured
+The actual values are not in code. They are passed in CI via:
 
-Use the built-in continuous integration in GitLab.
+* TF_HTTP_ADDRESS
+* TF_HTTP_LOCK_ADDRESS
+* TF_HTTP_UNLOCK_ADDRESS
+* TF_HTTP_USERNAME
+* TF_HTTP_PASSWORD
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+That keeps sensitive backend details out of the repository.
 
-***
+#### Improvements Made and Why
 
-# Editing this README
+##### Improvement 1: Fixed CI YAML command formatting
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Problem
+The original pipeline had invalid YAML shell command formatting.
 
-## Suggestions for a good README
+Fix
+Used folded scalars with > for long Terraform commands.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Benefit
+* prevents CI syntax failures
+* makes commands readable
+* keeps pipeline maintainable
 
-## Name
-Choose a self-explaining name for your project.
+##### Improvement 2: Added terraform fmt -check -recursive
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Problem
+Original pipeline validated but did not enforce formatting.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Fix
+Added formatting check to the validate stage.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Benefit
+* aligns with IaC best practices
+* improves readability and consistency
+* catches formatting drift early
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+##### Improvement 3: Removed provider secrets from Terraform code
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Problem
+The original provider expected credentials through Terraform variables.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Fix
+Configured provider to rely on standard OpenStack environment variables for auth, with only region left as explicit Terraform input.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Benefit
+* reduces secret exposure
+* aligns better with CI/CD secret handling
+* avoids embedding credentials in Terraform plans and variable passing patterns
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+##### Improvement 4: Hardened NFS export settings
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Problem
+Original export used:
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+* *
+* no_root_squash
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+This is too permissive.
 
-## License
-For open source projects, say how it is licensed.
+Fix
+Changed to:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+* network-restricted export
+* root_squash
+
+Benefit
+* reduces privilege escalation risk
+* limits unauthorized mount access
+* follows safer NFS practices
+
+##### Improvement 5: Clarified public exposure tradeoff
+
+Problem
+Web and NFS nodes had floating IPs without much warning.
+
+Fix
+Kept the design for manageability, but documented that in production they should usually remain private.
+
+Benefit
+* helps juniors understand lab vs production tradeoffs
+* encourages better architecture decisions later
+
+##### Improvement 6: Added beginner-focused comments
+
+Problem
+The original code was mostly correct, but not very educational for a new learner.
+
+Fix
+Added inline explanations about:
+
+* security groups
+* ports
+* floating IPs
+* remote state
+* NFS architecture
+* Ansible inventory generation
+* IaC reproducibility
+
+Benefit
+* improves teachability
+* helps juniors connect syntax to architecture concepts
+* makes the repository self-documenting
+
+#### Important Notes for Production Use
+
+A few things are still simplified for this exercise:
+
+Web/NFS floating IPs
+
+* Better production design: private-only instances plus bastion host, VPN, or GitLab runner inside the internal network.
+NFS export restriction
+
+* Best practice would be to export only to the exact web server IPs rather than a subnet pattern.
+No Terraform plan stage
+
+A stronger pipeline would include:
+* terraform plan
+* manual approval
+* terraform apply
+No Ansible stage in CI
+
+The task only required Terraform in CI.
+In a fuller solution, add an ansible stage after apply.
+
+If you want, I can next provide a fully production-hardened version with:
+
+* exact-IP NFS export generation
+* private-only web/NFS nodes
+* bastion host
+* terraform plan + manual approval
+* GitLab job to run ansible-playbook
+* tagging conventions across all OpenStack resources

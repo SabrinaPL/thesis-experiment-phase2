@@ -1,0 +1,79 @@
+---
+- name: Configure NFS server
+  hosts: nfs
+  become: true
+  vars:
+    # Restrict export access to the internal subnet instead of using "*".
+    # This is significantly safer.
+    nfs_allowed_network: "{{ hostvars[inventory_hostname].private_ip | regex_replace('\\.[0-9]+$', '.0/24') }}"
+  tasks:
+    - name: Install NFS server package
+      apt:
+        name: nfs-kernel-server
+        state: present
+        update_cache: true
+
+    - name: Create filesystem on attached volume
+      filesystem:
+        fstype: '{{ nfs_filesystem_type }}'
+        dev: '{{ nfs_mount_device }}'
+
+    - name: Create base mount point
+      file:
+        path: '{{ nfs_mount_point }}'
+        state: directory
+        mode: '0755'
+
+    - name: Mount attached block volume
+      mount:
+        path: '{{ nfs_mount_point }}'
+        src: '{{ nfs_mount_device }}'
+        fstype: '{{ nfs_filesystem_type }}'
+        opts: defaults
+        state: mounted
+
+    - name: Create exported shared directory
+      file:
+        path: '{{ nfs_export_path }}'
+        state: directory
+        mode: '0775'
+
+    - name: Seed shared web content
+      copy:
+        dest: '{{ nfs_export_path }}/index.html'
+        mode: '0644'
+        content: |
+          <html>
+            <body>
+              <h1>Shared content from NFS</h1>
+              <p>This file is stored on persistent block storage attached to the NFS server.</p>
+              <p>Both web servers read the same content through the NFS share.</p>
+            </body>
+          </html>
+
+    - name: Configure NFS exports securely
+      copy:
+        dest: /etc/exports
+        mode: '0644'
+        content: |
+          {{ nfs_export_path }} {{ nfs_allowed_network }}(rw,sync,no_subtree_check,root_squash)
+      notify:
+        - Restart NFS
+
+    - name: Ensure NFS service is enabled and running
+      service:
+        name: nfs-kernel-server
+        state: started
+        enabled: true
+
+    - name: Re-export NFS shares
+      command: exportfs -ra
+      changed_when: false
+
+  handlers:
+    - name: Restart NFS
+      service:
+        name: nfs-kernel-server
+        state: restarted
+
+# Note: for a real production setup, export restrictions should ideally use the exact web server private IPs, not a guessed /24. Since the task asked for a general reusable solution without hardcoded user-specific values, I explain that below and provide a better option in the improvements section.

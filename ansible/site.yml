@@ -1,0 +1,10 @@
+---
+# This is the main playbook entry point.
+# Running this file applies all configuration in the correct order:
+# 1. NFS server first
+# 2. Web servers second (they depend on NFS)
+# 3. Load balancer last (it depends on web servers)
+
+- import_playbook: nfs.yml
+- import_playbook: web.yml
+- import_playbook: lb.yml
