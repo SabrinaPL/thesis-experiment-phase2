@@ -67,4 +67,4 @@ apply:
       -var="nfs_mount_device=${NFS_MOUNT_DEVICE}"
       -var="web_mount_path=${WEB_MOUNT_PATH}"
   rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH == "experiment-4-gpt-rag-eval"'
