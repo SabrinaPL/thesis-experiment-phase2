@@ -8,11 +8,6 @@ output "nfs_public_ip" {
   value       = openstack_networking_floatingip_v2.nfs_fip.address
 }
 
-output "web_public_ips" {
-  description = "Public IP addresses of web servers"
-  value       = openstack_networking_floatingip_v2.web_fips[*].address
-}
-
 output "web_private_ips" {
   description = "Private IP addresses of web servers"
   value       = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]

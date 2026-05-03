@@ -201,7 +201,8 @@ resource "openstack_networking_port_v2" "nfs_port" {
 # We expose them here to simplify Ansible connectivity for this exercise.
 
 resource "openstack_networking_floatingip_v2" "lb_fip" {
-  pool = var.external_network_name
+  pool       = var.external_network_name
+  depends_on = [openstack_networking_router_interface_v2.router_interface]
 }
 
 resource "openstack_networking_floatingip_associate_v2" "lb_assoc" {
@@ -210,23 +211,13 @@ resource "openstack_networking_floatingip_associate_v2" "lb_assoc" {
 }
 
 resource "openstack_networking_floatingip_v2" "nfs_fip" {
-  pool = var.external_network_name
+  pool       = var.external_network_name
+  depends_on = [openstack_networking_router_interface_v2.router_interface]
 }
 
 resource "openstack_networking_floatingip_associate_v2" "nfs_assoc" {
   floating_ip = openstack_networking_floatingip_v2.nfs_fip.address
   port_id     = openstack_networking_port_v2.nfs_port.id
-}
-
-resource "openstack_networking_floatingip_v2" "web_fips" {
-  count = var.web_instance_count
-  pool  = var.external_network_name
-}
-
-resource "openstack_networking_floatingip_associate_v2" "web_assoc" {
-  count       = var.web_instance_count
-  floating_ip = openstack_networking_floatingip_v2.web_fips[count.index].address
-  port_id     = openstack_networking_port_v2.web_ports[count.index].id
 }
 
 # ------------------------------------------------------------
@@ -299,7 +290,7 @@ resource "local_file" "ansible_inventory" {
   filename = "${path.module}/../ansible/inventory.ini"
 
   content = templatefile("${path.module}/ansible_inventory.tpl", {
-    web_hosts        = openstack_networking_floatingip_v2.web_fips[*].address
+    web_hosts        = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
     web_private_ips  = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
     lb_host          = openstack_networking_floatingip_v2.lb_fip.address
     lb_private_ip    = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
