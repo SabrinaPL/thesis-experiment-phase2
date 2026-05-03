@@ -13,25 +13,6 @@
         state: present
         update_cache: true
 
-    - name: Create filesystem on attached volume
-      filesystem:
-        fstype: '{{ nfs_filesystem_type }}'
-        dev: '{{ nfs_mount_device }}'
-
-    - name: Create base mount point
-      file:
-        path: '{{ nfs_mount_point }}'
-        state: directory
-        mode: '0755'
-
-    - name: Mount attached block volume
-      mount:
-        path: '{{ nfs_mount_point }}'
-        src: '{{ nfs_mount_device }}'
-        fstype: '{{ nfs_filesystem_type }}'
-        opts: defaults
-        state: mounted
-
     - name: Create exported shared directory
       file:
         path: '{{ nfs_export_path }}'

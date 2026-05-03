@@ -266,22 +266,6 @@ resource "openstack_compute_instance_v2" "nfs" {
 }
 
 # ------------------------------------------------------------
-# Persistent volume for shared storage
-# ------------------------------------------------------------
-# The volume stores data independently of the VM lifecycle.
-# If the NFS VM is rebuilt, the volume can be reattached and data survives.
-
-resource "openstack_blockstorage_volume_v3" "nfs_data" {
-  name = "${var.instance_name_prefix}-nfs-data"
-  size = var.volume_size
-}
-
-resource "openstack_compute_volume_attach_v2" "nfs_attach" {
-  instance_id = openstack_compute_instance_v2.nfs.id
-  volume_id   = openstack_blockstorage_volume_v3.nfs_data.id
-}
-
-# ------------------------------------------------------------
 # Render Ansible inventory
 # ------------------------------------------------------------
 # Terraform creates a static inventory file for Ansible after infrastructure exists.

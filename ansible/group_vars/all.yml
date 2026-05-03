@@ -2,8 +2,5 @@
 # group_vars lets us keep shared configuration in one place.
 # This improves maintainability and avoids repeating values in multiple playbooks.
 
-nfs_mount_device: '/dev/vdb'
-nfs_filesystem_type: 'ext4'
-nfs_mount_point: '/srv/nfs'
 nfs_export_path: '/srv/nfs/shared'
 web_mount_path: '/usr/share/nginx/html'

@@ -85,12 +85,6 @@ variable "web_instance_count" {
   }
 }
 
-variable "volume_size" {
-  description = "Size of the NFS data volume in GB"
-  type        = number
-  default     = 20
-}
-
 variable "instance_name_prefix" {
   description = "Prefix used when naming infrastructure resources"
   type        = string
@@ -112,12 +106,6 @@ variable "nfs_export_path" {
   description = "Directory exported by the NFS server"
   type        = string
   default     = "/srv/nfs/shared"
-}
-
-variable "nfs_mount_device" {
-  description = "Expected block device path of the attached volume on the NFS server"
-  type        = string
-  default     = "/dev/vdb"
 }
 
 variable "web_mount_path" {
