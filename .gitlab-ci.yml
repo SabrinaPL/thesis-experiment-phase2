@@ -46,6 +46,7 @@ apply:
       -backend-config="lock_method=POST"
       -backend-config="unlock_method=DELETE"
       -backend-config="retry_wait_min=5"
+    - terraform taint local_file.ansible_inventory || true
     - >
       terraform apply -auto-approve
       -var="region=${OS_REGION}"
