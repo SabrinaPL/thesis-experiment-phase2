@@ -5,6 +5,7 @@ image:
 stages:
   - validate
   - apply
+  - configure
 
 variables:
   TF_ROOT: 'terraform'
@@ -68,5 +69,19 @@ apply:
       -var="subnet_name=${SUBNET_NAME}"
       -var="subnet_cidr=${SUBNET_CIDR}"
       -var="router_name=${ROUTER_NAME}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "experiment-4-gpt-rag-eval"'
+
+configure:
+  stage: configure
+  image: python:3.11
+  before_script:
+    - pip install ansible
+    - mkdir -p ~/.ssh
+    - cp "$SSH_PRIVATE_KEY" ~/.ssh/${KEYPAIR_NAME}
+    - chmod 600 ~/.ssh/${KEYPAIR_NAME}
+  script:
+    - cd ansible
+    - ansible-playbook -i inventory.ini site.yml
   rules:
     - if: '$CI_COMMIT_BRANCH == "experiment-4-gpt-rag-eval"'
