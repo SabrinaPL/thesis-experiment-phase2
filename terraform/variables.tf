@@ -111,5 +111,5 @@ variable "nfs_export_path" {
 variable "web_mount_path" {
   description = "Path on web servers where the NFS export will be mounted and served by nginx"
   type        = string
-  default     = "/usr/share/nginx/html"
+  default     = "/srv/web"
 }
