@@ -4,7 +4,7 @@ web${idx + 1} ansible_host=${host} private_ip=${web_private_ips[idx]}
 %{ endfor ~}
 
 [web:vars]
-ansible_ssh_common_args='-o StrictHostKeyChecking=no -o ProxyJump=${ansible_user}@${lb_host}'
+ansible_ssh_common_args='-o StrictHostKeyChecking=no -o ProxyCommand="ssh -W %h:%p -o StrictHostKeyChecking=no -i ${private_key_path} ${ansible_user}@${lb_host}"'
 
 [lb]
 lb1 ansible_host=${lb_host} private_ip=${lb_private_ip}
