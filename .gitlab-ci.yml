@@ -84,6 +84,10 @@ configure:
     - mkdir -p "$(dirname "$PRIVATE_KEY_PATH")"
     - tr -d '\r' < "$SSH_PRIVATE_KEY" > "$PRIVATE_KEY_PATH"
     - chmod 600 "$PRIVATE_KEY_PATH"
+    - head -1 "$PRIVATE_KEY_PATH"
+    - tail -1 "$PRIVATE_KEY_PATH"
+    - wc -l "$PRIVATE_KEY_PATH"
+    - ssh-keygen -y -f "$PRIVATE_KEY_PATH" > /dev/null && echo "Key is valid" || echo "Key is INVALID"
   script:
     - cd ansible
     - ansible-playbook -i inventory.ini site.yml
