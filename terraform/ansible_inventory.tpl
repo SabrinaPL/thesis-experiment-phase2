@@ -9,8 +9,14 @@ ansible_ssh_common_args='-o StrictHostKeyChecking=no -o ProxyJump=${ansible_user
 [lb]
 lb1 ansible_host=${lb_host} private_ip=${lb_private_ip}
 
+[lb:vars]
+ansible_ssh_common_args='-o StrictHostKeyChecking=no'
+
 [nfs]
 nfs1 ansible_host=${nfs_host} private_ip=${nfs_private_ip}
+
+[nfs:vars]
+ansible_ssh_common_args='-o StrictHostKeyChecking=no'
 
 [all:vars]
 # These variables are shared across all hosts in the Ansible inventory.
