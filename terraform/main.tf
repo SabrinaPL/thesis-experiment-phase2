@@ -1,9 +1,3 @@
-# Look up existing networks by name instead of hardcoding IDs.
-# This makes the code easier to reuse between environments.
-data "openstack_networking_network_v2" "internal" {
-  name = var.internal_network_name
-}
-
 data "openstack_networking_network_v2" "external" {
   name = var.external_network_name
 }
@@ -174,7 +168,7 @@ resource "openstack_networking_secgroup_rule_v2" "nfs_udp_111" {
 resource "openstack_networking_port_v2" "web_ports" {
   count      = var.web_instance_count
   name       = "${var.instance_name_prefix}-web-port-${count.index + 1}"
-  network_id = data.openstack_networking_network_v2.internal.id
+  network_id = openstack_networking_network_v2.network.id
 
   security_group_ids = [
     openstack_networking_secgroup_v2.web_sg.id
@@ -183,7 +177,7 @@ resource "openstack_networking_port_v2" "web_ports" {
 
 resource "openstack_networking_port_v2" "lb_port" {
   name       = "${var.instance_name_prefix}-lb-port"
-  network_id = data.openstack_networking_network_v2.internal.id
+  network_id = openstack_networking_network_v2.network.id
 
   security_group_ids = [
     openstack_networking_secgroup_v2.lb_sg.id
@@ -192,7 +186,7 @@ resource "openstack_networking_port_v2" "lb_port" {
 
 resource "openstack_networking_port_v2" "nfs_port" {
   name       = "${var.instance_name_prefix}-nfs-port"
-  network_id = data.openstack_networking_network_v2.internal.id
+  network_id = openstack_networking_network_v2.network.id
 
   security_group_ids = [
     openstack_networking_secgroup_v2.nfs_sg.id
