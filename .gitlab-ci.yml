@@ -77,9 +77,9 @@ configure:
   image: python:3.11
   before_script:
     - pip install ansible
-    - mkdir -p ~/.ssh
-    - cp "$SSH_PRIVATE_KEY" ~/.ssh/${KEYPAIR_NAME}
-    - chmod 600 ~/.ssh/${KEYPAIR_NAME}
+    - mkdir -p "$(dirname "$PRIVATE_KEY_PATH")"
+    - cp "$SSH_PRIVATE_KEY" "$PRIVATE_KEY_PATH"
+    - chmod 600 "$PRIVATE_KEY_PATH"
   script:
     - cd ansible
     - ansible-playbook -i inventory.ini site.yml
