@@ -18,6 +18,26 @@ variable "internal_subnet_cidr" {
   type        = string
 }
 
+variable "network_name" {
+  description = "Name of the new OpenStack network to create for the application"
+  type        = string
+}
+
+variable "subnet_name" {
+  description = "Name of the subnet to create within the new network"
+  type        = string
+}
+
+variable "subnet_cidr" {
+  description = "CIDR block for the subnet"
+  type        = string
+}
+
+variable "router_name" {
+  description = "Name of the router to create and connect the new network to the external network"
+  type        = string
+}
+
 variable "image_name" {
   description = "Image name to use for all instances"
   type        = string
